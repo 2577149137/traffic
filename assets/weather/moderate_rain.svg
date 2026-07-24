@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" class="weather-icon moderate-rain">
+  <defs>
+    <linearGradient id="modRainGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#6b7d94"/>
+      <stop offset="100%" stop-color="#4a5c73"/>
+    </linearGradient>
+    <filter id="modRainShadow">
+      <feDropShadow dx="2" dy="4" stdDeviation="5" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+  
+  <g filter="url(#modRainShadow)" class="rain-cloud">
+    <ellipse cx="100" cy="65" rx="60" ry="30" fill="url(#modRainGrad)"/>
+    <ellipse cx="68" cy="72" rx="35" ry="26" fill="#5a6c85"/>
+    <ellipse cx="135" cy="74" rx="32" ry="24" fill="#5a6c85"/>
+    <ellipse cx="88" cy="50" rx="30" ry="24" fill="#6b7d94"/>
+    <ellipse cx="118" cy="48" rx="28" ry="20" fill="#6b7d94"/>
+    <ellipse cx="55" cy="65" rx="22" ry="18" fill="#6b7d94"/>
+  </g>
+  
+  <g class="rain-drops-heavy">
+    <path d="M45 100 Q48 118 44 136" stroke="#4A90D9" stroke-width="3.5" fill="none" stroke-linecap="round">
+      <animate attributeName="opacity" values="0.4;1;0.4" dur="0.8s" repeatCount="indefinite"/>
+    </path>
+    <path d="M65 105 Q68 125 64 145" stroke="#4A90D9" stroke-width="3.5" fill="none" stroke-linecap="round">
+      <animate attributeName="opacity" values="0.5;0.9;0.5" dur="1s" repeatCount="indefinite"/>
+    </path>
+    <path d="M85 102 Q88 122 84 142" stroke="#4A90D9" stroke-width="4" fill="none" stroke-linecap="round">
+      <animate attributeName="opacity" values="0.6;1;0.6" dur="0.9s" repeatCount="indefinite"/>
+    </path>
+    <path d="M105 105 Q108 125 104 145" stroke="#4A90D9" stroke-width="3.5" fill="none" stroke-linecap="round">
+      <animate attributeName="opacity" values="0.4;0.8;0.4" dur="1.1s" repeatCount="indefinite"/>
+    </path>
+    <path d="M125 102 Q128 122 124 142" stroke="#4A90D9" stroke-width="4" fill="none" stroke-linecap="round">
+      <animate attributeName="opacity" values="0.5;0.9;0.5" dur="0.85s" repeatCount="indefinite"/>
+    </path>
+    <path d="M145 105 Q148 125 144 145" stroke="#4A90D9" stroke-width="3.5" fill="none" stroke-linecap="round">
+      <animate attributeName="opacity" values="0.6;1;0.6" dur="0.95s" repeatCount="indefinite"/>
+    </path>
+    <path d="M165 110 Q168 128 164 146" stroke="#4A90D9" stroke-width="3" fill="none" stroke-linecap="round">
+      <animate attributeName="opacity" values="0.4;0.7;0.4" dur="1.05s" repeatCount="indefinite"/>
+    </path>
+    <path d="M55 115 Q58 133 54 151" stroke="#4A90D9" stroke-width="3" fill="none" stroke-linecap="round">
+      <animate attributeName="opacity" values="0.3;0.6;0.3" dur="0.9s" repeatCount="indefinite"/>
+    </path>
+  </g>
+</svg>
+
+<style>
+.weather-icon.moderate-rain .rain-cloud {
+  animation: cloudBob 4s ease-in-out infinite;
+}
+@keyframes cloudBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+</style>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <filter id="fogBlur"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <g>
+    <ellipse cx="100" cy="50" rx="90" ry="15" fill="#c8cfd8" opacity="0.4" filter="url(#fogBlur)"/>
+    <ellipse cx="100" cy="80" rx="85" ry="18" fill="#b8bfc8" opacity="0.5" filter="url(#fogBlur)"/>
+    <ellipse cx="100" cy="115" rx="95" ry="20" fill="#a8b0ba" opacity="0.55" filter="url(#fogBlur)"/>
+    <ellipse cx="100" cy="150" rx="90" ry="22" fill="#98a0aa" opacity="0.6" filter="url(#fogBlur)"/>
+    <ellipse cx="100" cy="180" rx="80" ry="18" fill="#88909a" opacity="0.5" filter="url(#fogBlur)"/>
+  </g>
+</svg>

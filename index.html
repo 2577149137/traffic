@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多源融合动态交通评估系统</title>
+    <script>
+        // 屏蔽外部库（高德地图SDK等）的控制台日志输出
+        // 保留原始 console 引用，供 printValidationReport 使用
+        // 保留 error 和 warn 用于错误排查
+        // 过滤已知的非错误警告：Tailwind CDN、WebGL GPU stall、Canvas2D readback
+        (function() {
+            window._origConsole = window.console;
+            var noop = function() {};
+            var origWarn = window.console.warn;
+            var filteredWarn = function() {
+                var msg = Array.prototype.slice.call(arguments).join(' ');
+                if (msg.indexOf('cdn.tailwindcss.com') !== -1) return;
+                if (msg.indexOf('GL Driver Message') !== -1) return;
+                if (msg.indexOf('GPU stall') !== -1) return;
+                if (msg.indexOf('ReadPixels') !== -1) return;
+                if (msg.indexOf('willReadFrequently') !== -1) return;
+                if (msg.indexOf('Canvas2D') !== -1) return;
+                origWarn.apply(window.console, arguments);
+            };
+            window.console = {
+                log: noop, info: noop, debug: noop,
+                warn: filteredWarn,
+                error: window.console.error.bind(window.console),
+                trace: noop, dir: noop, table: noop,
+                group: noop, groupEnd: noop, groupCollapsed: noop,
+                time: noop, timeEnd: noop, assert: noop, count: noop
+            };
+        })();
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: { 900: '#020617', 800: '#0f172a', 700: '#1e293b', 600: '#334155' },
+                        accent: { cyan: '#00e5ff', purple: '#8B5CF6', green: '#10B981', yellow: '#F59E0B', red: '#EF4444' }
+                    },
+                    fontFamily: { sans: ['Inter', 'Noto Sans SC', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', 'Noto Sans SC', sans-serif; background: #020617; color: #f8fafc; }
+        .glass { 
+            background: rgba(15, 23, 42, 0.7); 
+            backdrop-filter: blur(16px); 
+            border: 1px solid rgba(255,255,255,0.06);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .glass-light { 
+            background: rgba(255,255,255,0.03); 
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+        }
+        .nav-item { 
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); 
+            color: #94a3b8; 
+            position: relative;
+            border-radius: 10px;
+            margin: 2px 0;
+        }
+        .nav-item:hover { 
+            background: rgba(255,255,255,0.05); 
+            color: #e2e8f0;
+            transform: translateX(2px);
+        }
+        .nav-item.active { 
+            background: linear-gradient(90deg, rgba(0, 229, 255, 0.12) 0%, rgba(0, 229, 255, 0.04) 100%); 
+            color: #00e5ff;
+            box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.1);
+        }
+        .nav-item.active::before {
+            content: ''; position: absolute; left: -1px; top: 10px; bottom: 10px;
+            width: 3px; border-radius: 0 3px 3px 0;
+            background: linear-gradient(180deg, #00e5ff, #0066ff);
+            box-shadow: 0 0 8px rgba(0, 229, 255, 0.5);
+        }
+        .card-hover { transition: all 0.3s; }
+        .card-hover:hover { transform: translateY(-2px); border-color: rgba(0,229,255,0.3); }
+        .progress-bar { background: linear-gradient(90deg, #10B981, #F59E0B, #EF4444); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        #map-container { width: 100%; height: 100%; }
+        .amap-logo, .amap-copyright { display: none !important; }
+
+        /* ========== Tech Dashboard Styles ========== */
+        .tech-bg {
+            background: linear-gradient(135deg, #0a0e27 0%, #0f172a 50%, #0a0e27 100%);
+        }
+        .tech-grid {
+            background-image:
+                linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+        .tech-card {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.75) 0%, rgba(30, 41, 59, 0.5) 100%);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 
+                0 1px 0 0 rgba(255, 255, 255, 0.04) inset,
+                0 4px 6px -1px rgba(0, 0, 0, 0.15),
+                0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .tech-card:hover {
+            border-color: rgba(0, 229, 255, 0.15);
+            box-shadow: 
+                0 1px 0 0 rgba(255, 255, 255, 0.05) inset,
+                0 10px 15px -3px rgba(0, 0, 0, 0.2),
+                0 4px 6px -4px rgba(0, 0, 0, 0.15),
+                0 0 20px rgba(0, 229, 255, 0.03);
+            transform: translateY(-1px);
+        }
+        .tech-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(255, 255, 255, 0.08) 20%, 
+                rgba(255, 255, 255, 0.12) 50%, 
+                rgba(255, 255, 255, 0.08) 80%, 
+                transparent 100%);
+        }
+        .tech-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(0, 0, 0, 0.2) 20%, 
+                rgba(0, 0, 0, 0.3) 50%, 
+                rgba(0, 0, 0, 0.2) 80%, 
+                transparent 100%);
+        }
+        .tech-glow {
+            box-shadow: 
+                0 0 30px rgba(0, 229, 255, 0.04), 
+                inset 0 1px 0 rgba(255, 255, 255, 0.03),
+                inset 0 0 40px rgba(0, 229, 255, 0.005);
+        }
+        .tech-corner {
+            position: absolute;
+            width: 8px; height: 8px;
+            border: 1.5px solid rgba(0, 229, 255, 0.4);
+        }
+        .tech-corner.tl { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+        .tech-corner.tr { top: -1px; right: -1px; border-left: none; border-bottom: none; }
+        .tech-corner.bl { bottom: -1px; left: -1px; border-right: none; border-top: none; }
+        .tech-corner.br { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+        .kpi-value {
+            font-family: 'Inter', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        .scan-line {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(0,229,255,0.6), transparent);
+            animation: scanMove 4s ease-in-out infinite;
+            opacity: 0.3;
+        }
+        @keyframes scanMove {
+            0%, 100% { transform: translateY(0); opacity: 0; }
+            10% { opacity: 0.5; }
+            90% { opacity: 0.5; }
+            50% { transform: translateY(200px); }
+        }
+        @keyframes scanLine {
+            0% { top: -10%; opacity: 0; }
+            10% { opacity: 0.6; }
+            90% { opacity: 0.6; }
+            100% { top: 110%; opacity: 0; }
+        }
+        .animate-scan {
+            animation: scanLine 8s linear infinite;
+        }
+        .pulse-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: #10B981;
+            box-shadow: 0 0 6px #10B981;
+            animation: pulseDot 2s ease-in-out infinite;
+        }
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.3); }
+        }
+        .chart-container {
+            width: 100%; height: 180px;
+        }
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #e2e8f0;
+            margin-bottom: 12px;
+        }
+        .section-title::before {
+            content: '';
+            width: 3px; height: 14px;
+            background: linear-gradient(180deg, #00e5ff, #0066ff);
+            border-radius: 2px;
+            box-shadow: 0 0 6px rgba(0, 229, 255, 0.4);
+        }
+
+        /* ========== Event Buttons ========== */
+        .event-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 14px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 500;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(255,255,255,0.06);
+            background: rgba(15, 23, 42, 0.6);
+            color: #94a3b8;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(8px);
+        }
+        .event-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+        }
+        .event-btn:hover {
+            transform: translateY(-1px);
+            color: #f1f5f9;
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(255,255,255,0.1);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+        }
+        .event-btn:active { transform: scale(0.97); }
+
+        .event-btn-red { 
+            border-color: rgba(239, 68, 68, 0.2); 
+            color: #fca5a5; 
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.05) 100%);
+        }
+        .event-btn-red:hover { 
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.18) 0%, rgba(239, 68, 68, 0.08) 100%); 
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25); 
+            border-color: rgba(239, 68, 68, 0.4); 
+        }
+        .event-btn-purple { 
+            border-color: rgba(168, 85, 247, 0.2); 
+            color: #d8b4fe; 
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.1) 0%, rgba(168, 85, 247, 0.05) 100%);
+        }
+        .event-btn-purple:hover { 
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.18) 0%, rgba(168, 85, 247, 0.08) 100%); 
+            box-shadow: 0 4px 12px rgba(168, 85, 247, 0.25); 
+            border-color: rgba(168, 85, 247, 0.4); 
+        }
+        .event-btn-rose { 
+            border-color: rgba(244, 63, 94, 0.2); 
+            color: #fda4af; 
+            background: linear-gradient(135deg, rgba(244, 63, 94, 0.1) 0%, rgba(244, 63, 94, 0.05) 100%);
+        }
+        .event-btn-rose:hover { 
+            background: linear-gradient(135deg, rgba(244, 63, 94, 0.18) 0%, rgba(244, 63, 94, 0.08) 100%); 
+            box-shadow: 0 4px 12px rgba(244, 63, 94, 0.25); 
+            border-color: rgba(244, 63, 94, 0.4); 
+        }
+        .event-btn-emerald { 
+            border-color: rgba(16, 185, 129, 0.2); 
+            color: #6ee7b7; 
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(16, 185, 129, 0.05) 100%);
+        }
+        .event-btn-emerald:hover { 
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.18) 0%, rgba(16, 185, 129, 0.08) 100%); 
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25); 
+            border-color: rgba(16, 185, 129, 0.4); 
+        }
+        .event-btn-violet { 
+            border-color: rgba(139, 92, 246, 0.2); 
+            color: #c4b5fd; 
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(139, 92, 246, 0.05) 100%);
+        }
+        .event-btn-violet:hover { 
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.18) 0%, rgba(139, 92, 246, 0.08) 100%); 
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.25); 
+            border-color: rgba(139, 92, 246, 0.4); 
+        }
+        .event-btn-amber { 
+            border-color: rgba(245, 158, 11, 0.2); 
+            color: #fcd34d; 
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(245, 158, 11, 0.05) 100%);
+        }
+        .event-btn-amber:hover { 
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(245, 158, 11, 0.08) 100%); 
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25); 
+            border-color: rgba(245, 158, 11, 0.4); 
+        }
+        .event-btn-teal { 
+            border-color: rgba(20, 184, 166, 0.2); 
+            color: #5eead4; 
+            background: linear-gradient(135deg, rgba(20, 184, 166, 0.1) 0%, rgba(20, 184, 166, 0.05) 100%);
+        }
+        .event-btn-teal:hover { 
+            background: linear-gradient(135deg, rgba(20, 184, 166, 0.18) 0%, rgba(20, 184, 166, 0.08) 100%); 
+            box-shadow: 0 4px 12px rgba(20, 184, 166, 0.25); 
+            border-color: rgba(20, 184, 166, 0.4); 
+        }
+        .event-btn-orange { 
+            border-color: rgba(249, 115, 22, 0.2); 
+            color: #fdba74; 
+            background: linear-gradient(135deg, rgba(249, 115, 22, 0.1) 0%, rgba(249, 115, 22, 0.05) 100%);
+        }
+        .event-btn-orange:hover { 
+            background: linear-gradient(135deg, rgba(249, 115, 22, 0.18) 0%, rgba(249, 115, 22, 0.08) 100%); 
+            box-shadow: 0 4px 12px rgba(249, 115, 22, 0.25); 
+            border-color: rgba(249, 115, 22, 0.4); 
+        }
+        .event-btn-indigo { 
+            border-color: rgba(99, 102, 241, 0.2); 
+            color: #a5b4fc; 
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(99, 102, 241, 0.05) 100%);
+        }
+        .event-btn-indigo:hover { 
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.18) 0%, rgba(99, 102, 241, 0.08) 100%); 
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25); 
+            border-color: rgba(99, 102, 241, 0.4); 
+        }
+        .event-btn-blue { 
+            border-color: rgba(59, 130, 246, 0.2); 
+            color: #93c5fd; 
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(59, 130, 246, 0.05) 100%);
+        }
+        .event-btn-blue:hover { 
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.18) 0%, rgba(59, 130, 246, 0.08) 100%); 
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25); 
+            border-color: rgba(59, 130, 246, 0.4); 
+        }
+
+        .event-btn-clear {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 500;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.25s;
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            background: rgba(30, 41, 59, 0.4);
+            color: #64748b;
+        }
+        .event-btn-clear:hover {
+            color: #cbd5e1;
+            border-color: rgba(148, 163, 184, 0.35);
+            background: rgba(30, 41, 59, 0.7);
+        }
+
+        /* Weather animated backgrounds - Apple Weather Pro style (Ultra HD) */
+        .weather-hero {
+            position: relative;
+            border-radius: 24px;
+            overflow: hidden;
+            padding: 48px 36px;
+            margin-bottom: 24px;
+            min-height: 320px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+        .weather-hero::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: 
+                linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.15) 15%, transparent 35%, transparent 50%, rgba(0,0,0,0.25) 75%, rgba(0,0,0,0.55) 100%);
+            z-index: 1;
+            pointer-events: none;
+        }
+        .weather-hero::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(255,255,255,0.15) 0%, transparent 60%);
+            z-index: 1;
+            pointer-events: none;
+        }
+        .weather-hero-content {
+            position: relative;
+            z-index: 10;
+        }
+
+        /* ========== SUNNY - 超高清晴天 ========== */
+        .weather-bg-sunny {
+            background: 
+                radial-gradient(ellipse 120% 80% at 75% 20%, rgba(255,220,100,0.3) 0%, transparent 55%),
+                radial-gradient(ellipse 90% 60% at 20% 85%, rgba(100,180,230,0.3) 0%, transparent 60%),
+                linear-gradient(180deg, #2E6FB8 0%, #4A90D9 25%, #7EC8E8 55%, #B8E0F0 85%, #D4ECF7 100%);
+        }
+        .weather-bg-sunny .sun {
+            position: absolute;
+            top: 25px;
+            right: 45px;
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #FFF8DC 0%, #FFE066 35%, #FFB347 70%, rgba(255,165,0,0) 100%);
+            z-index: 2;
+            animation: sunBreath 5s ease-in-out infinite;
+        }
+        .weather-bg-sunny .sun::before {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 200px; height: 200px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,215,0,0.25) 0%, rgba(255,200,50,0.1) 40%, transparent 70%);
+            animation: sunGlowPulse 5s ease-in-out infinite;
+        }
+        .weather-bg-sunny .sun::after {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 320px; height: 320px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,230,120,0.1) 0%, transparent 60%);
+            animation: sunGlowPulse 5s ease-in-out infinite;
+            animation-delay: 0.3s;
+        }
+        @keyframes sunBreath {
+            0%, 100% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.06); filter: brightness(1.15); }
+        }
+        @keyframes sunGlowPulse {
+            0%, 100% { opacity: 0.7; transform: translate(-50%, -50%) scale(1); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+        }
+        .weather-bg-sunny .cloud-far {
+            position: absolute;
+            background: rgba(255,255,255,0.35);
+            border-radius: 60px;
+            filter: blur(2px);
+            animation: cloudFarDrift 55s linear infinite;
+        }
+        .weather-bg-sunny .cloud-far::before,
+        .weather-bg-sunny .cloud-far::after {
+            content: '';
+            position: absolute;
+            background: rgba(255,255,255,0.35);
+            border-radius: 50%;
+        }
+        .weather-bg-sunny .cloud-mid {
+            position: absolute;
+            background: rgba(255,255,255,0.55);
+            border-radius: 60px;
+            filter: blur(1px);
+            animation: cloudMidDrift 35s linear infinite;
+        }
+        .weather-bg-sunny .cloud-mid::before,
+        .weather-bg-sunny .cloud-mid::after {
+            content: '';
+            position: absolute;
+            background: rgba(255,255,255,0.55);
+            border-radius: 50%;
+        }
+        .weather-bg-sunny .cloud-near {
+            position: absolute;
+            background: rgba(255,255,255,0.75);
+            border-radius: 60px;
+            animation: cloudNearDrift 22s linear infinite;
+        }
+        .weather-bg-sunny .cloud-near::before,
+        .weather-bg-sunny .cloud-near::after {
+            content: '';
+            position: absolute;
+            background: rgba(255,255,255,0.75);
+            border-radius: 50%;
+        }
+        .weather-bg-sunny .cf1 { width: 90px; height: 28px; top: 60px; left: -120px; animation-duration: 60s; }
+        .weather-bg-sunny .cf1::before { width: 40px; height: 40px; top: -20px; left: 18px; }
+        .weather-bg-sunny .cf1::after { width: 28px; height: 28px; top: -14px; left: 50px; }
+        .weather-bg-sunny .cf2 { width: 70px; height: 22px; top: 180px; left: -100px; animation-duration: 50s; animation-delay: -20s; }
+        .weather-bg-sunny .cf2::before { width: 30px; height: 30px; top: -15px; left: 12px; }
+        .weather-bg-sunny .cf2::after { width: 22px; height: 22px; top: -10px; left: 38px; }
+        .weather-bg-sunny .cm1 { width: 110px; height: 34px; top: 40px; left: -150px; animation-duration: 38s; animation-delay: -8s; }
+        .weather-bg-sunny .cm1::before { width: 48px; height: 48px; top: -24px; left: 22px; }
+        .weather-bg-sunny .cm1::after { width: 36px; height: 36px; top: -18px; left: 60px; }
+        .weather-bg-sunny .cm2 { width: 130px; height: 38px; top: 150px; left: -170px; animation-duration: 42s; animation-delay: -25s; }
+        .weather-bg-sunny .cm2::before { width: 55px; height: 55px; top: -28px; left: 28px; }
+        .weather-bg-sunny .cm2::after { width: 42px; height: 42px; top: -20px; left: 72px; }
+        .weather-bg-sunny .cn1 { width: 100px; height: 32px; top: 100px; left: -130px; animation-duration: 25s; }
+        .weather-bg-sunny .cn1::before { width: 44px; height: 44px; top: -22px; left: 20px; }
+        .weather-bg-sunny .cn1::after { width: 32px; height: 32px; top: -16px; left: 55px; }
+        @keyframes cloudFarDrift {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(800px); }
+        }
+        @keyframes cloudMidDrift {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(750px); }
+        }
+        @keyframes cloudNearDrift {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(700px); }
+        }
+
+        /* ========== CLOUDY - 超高清多云 ========== */
+        .weather-bg-cloudy {
+            background:
+                radial-gradient(ellipse 100% 70% at 30% 15%, rgba(160,180,200,0.35) 0%, transparent 60%),
+                radial-gradient(ellipse 80% 50% at 70% 90%, rgba(120,140,160,0.25) 0%, transparent 60%),
+                linear-gradient(180deg, #52606E 0%, #6B7B8C 25%, #8A9BA8 55%, #A8B5C0 85%, #BCC8D2 100%);
+        }
+        .weather-bg-cloudy .cloud-layer {
+            position: absolute;
+            border-radius: 60px;
+        }
+        .weather-bg-cloudy .cloud-layer::before,
+        .weather-bg-cloudy .cloud-layer::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+        }
+        .weather-bg-cloudy .cloud-far {
+            background: rgba(170,185,200,0.35);
+            filter: blur(3px);
+            animation: cloudFarDrift 60s linear infinite;
+        }
+        .weather-bg-cloudy .cloud-far::before,
+        .weather-bg-cloudy .cloud-far::after {
+            background: rgba(170,185,200,0.35);
+        }
+        .weather-bg-cloudy .cloud-mid {
+            background: rgba(150,165,180,0.55);
+            filter: blur(1px);
+            animation: cloudMidDrift 42s linear infinite;
+        }
+        .weather-bg-cloudy .cloud-mid::before,
+        .weather-bg-cloudy .cloud-mid::after {
+            background: rgba(150,165,180,0.55);
+        }
+        .weather-bg-cloudy .cloud-near {
+            background: rgba(130,145,160,0.7);
+            animation: cloudNearDrift 28s linear infinite;
+        }
+        .weather-bg-cloudy .cloud-near::before,
+        .weather-bg-cloudy .cloud-near::after {
+            background: rgba(130,145,160,0.7);
+        }
+        .weather-bg-cloudy .cf1 { width: 160px; height: 48px; top: 15px; left: -220px; animation-duration: 65s; }
+        .weather-bg-cloudy .cf1::before { width: 70px; height: 70px; top: -35px; left: 32px; }
+        .weather-bg-cloudy .cf1::after { width: 52px; height: 52px; top: -26px; left: 88px; }
+        .weather-bg-cloudy .cf2 { width: 130px; height: 40px; top: 160px; left: -180px; animation-duration: 55s; animation-delay: -25s; }
+        .weather-bg-cloudy .cf2::before { width: 58px; height: 58px; top: -29px; left: 26px; }
+        .weather-bg-cloudy .cf2::after { width: 42px; height: 42px; top: -20px; left: 70px; }
+        .weather-bg-cloudy .cm1 { width: 190px; height: 55px; top: 35px; left: -250px; animation-duration: 48s; animation-delay: -10s; }
+        .weather-bg-cloudy .cm1::before { width: 82px; height: 82px; top: -41px; left: 40px; }
+        .weather-bg-cloudy .cm1::after { width: 62px; height: 62px; top: -30px; left: 105px; }
+        .weather-bg-cloudy .cm2 { width: 170px; height: 50px; top: 180px; left: -230px; animation-duration: 45s; animation-delay: -30s; }
+        .weather-bg-cloudy .cm2::before { width: 74px; height: 74px; top: -37px; left: 36px; }
+        .weather-bg-cloudy .cm2::after { width: 56px; height: 56px; top: -27px; left: 95px; }
+        .weather-bg-cloudy .cn1 { width: 140px; height: 44px; top: 100px; left: -190px; animation-duration: 30s; }
+        .weather-bg-cloudy .cn1::before { width: 62px; height: 62px; top: -31px; left: 30px; }
+        .weather-bg-cloudy .cn1::after { width: 48px; height: 48px; top: -23px; left: 78px; }
+
+        /* ========== RAIN - 超高清雨天 ========== */
+        .weather-bg-rain {
+            background:
+                radial-gradient(ellipse 100% 60% at 50% 0%, rgba(40,55,70,0.5) 0%, transparent 70%),
+                radial-gradient(ellipse 80% 50% at 20% 100%, rgba(60,80,100,0.3) 0%, transparent 60%),
+                linear-gradient(180deg, #2A3A4A 0%, #3D4F5F 25%, #5A6B7A 55%, #7A8B9A 85%, #8A9BAA 100%);
+        }
+        .weather-bg-rain .rain-cloud {
+            position: absolute;
+            border-radius: 60px;
+        }
+        .weather-bg-rain .rain-cloud::before,
+        .weather-bg-rain .rain-cloud::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+        }
+        .weather-bg-rain .rc-main {
+            background: rgba(50,60,75,0.75);
+            filter: blur(1px);
+        }
+        .weather-bg-rain .rc-main::before,
+        .weather-bg-rain .rc-main::after {
+            background: rgba(50,60,75,0.75);
+        }
+        .weather-bg-rain .rc1 { width: 260px; height: 70px; top: -15px; left: -40px; }
+        .weather-bg-rain .rc1::before { width: 110px; height: 110px; top: -55px; left: 55px; }
+        .weather-bg-rain .rc1::after { width: 85px; height: 85px; top: -40px; left: 140px; }
+        .weather-bg-rain .rc2 { width: 180px; height: 55px; top: 10px; left: 200px; opacity: 0.6; }
+        .weather-bg-rain .rc2::before { width: 75px; height: 75px; top: -37px; left: 38px; }
+        .weather-bg-rain .rc2::after { width: 58px; height: 58px; top: -27px; left: 95px; }
+        .weather-bg-rain .rain-container {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            overflow: hidden;
+            z-index: 3;
+        }
+        .weather-bg-rain .raindrop {
+            position: absolute;
+            width: 1.5px;
+            border-radius: 1px;
+            background: linear-gradient(180deg, transparent 0%, rgba(180,200,225,0.3) 20%, rgba(200,215,235,0.7) 100%);
+            animation: rainFall linear infinite;
+        }
+        .weather-bg-rain .raindrop.heavy {
+            width: 2px;
+            background: linear-gradient(180deg, transparent 0%, rgba(180,200,225,0.5) 20%, rgba(220,230,245,0.85) 100%);
+        }
+        .weather-bg-rain .rain-splash {
+            position: absolute;
+            bottom: 5px;
+            width: 8px; height: 3px;
+            border-radius: 50%;
+            background: rgba(200,215,235,0.4);
+            animation: splashFade 1s ease-out infinite;
+        }
+        @keyframes rainFall {
+            0% { transform: translateY(-30px); opacity: 0; }
+            8% { opacity: 1; }
+            92% { opacity: 1; }
+            100% { transform: translateY(340px); opacity: 0; }
+        }
+        @keyframes splashFade {
+            0% { transform: scale(0.5); opacity: 0.8; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+
+        /* ========== THUNDER - 超高清雷暴 ========== */
+        .weather-bg-thunder {
+            background:
+                radial-gradient(ellipse 100% 60% at 50% 0%, rgba(20,20,40,0.6) 0%, transparent 70%),
+                linear-gradient(180deg, #12121F 0%, #1A1A2E 25%, #2D2D44 55%, #3D3D5A 85%, #4A4A6A 100%);
+        }
+        .weather-bg-thunder .rain-container {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            overflow: hidden;
+            z-index: 3;
+        }
+        .weather-bg-thunder .raindrop {
+            position: absolute;
+            width: 1.5px;
+            border-radius: 1px;
+            background: linear-gradient(180deg, transparent 0%, rgba(150,170,200,0.35) 20%, rgba(180,195,220,0.7) 100%);
+            animation: rainFall linear infinite;
+        }
+        .weather-bg-thunder .raindrop.heavy {
+            width: 2px;
+            background: linear-gradient(180deg, transparent 0%, rgba(150,170,200,0.5) 20%, rgba(200,210,230,0.85) 100%);
+        }
+        .weather-bg-thunder .lightning {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0);
+            z-index: 5;
+            animation: lightningStorm 7s ease-in-out infinite;
+            pointer-events: none;
+        }
+        .weather-bg-thunder .lightning::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 25%;
+            width: 120px; height: 100%;
+            background: linear-gradient(180deg, rgba(200,220,255,0.4) 0%, rgba(180,200,255,0.1) 40%, transparent 70%);
+            filter: blur(15px);
+            opacity: 0;
+            animation: lightningColumn 7s ease-in-out infinite;
+        }
+        @keyframes lightningStorm {
+            0%, 88%, 90%, 92%, 94%, 96%, 100% { background: rgba(255,255,255,0); }
+            89% { background: rgba(255,255,255,0.35); }
+            91% { background: rgba(255,255,255,0.18); }
+            93% { background: rgba(255,255,255,0.28); }
+            95% { background: rgba(255,255,255,0.12); }
+        }
+        @keyframes lightningColumn {
+            0%, 88%, 90%, 92%, 94%, 96%, 100% { opacity: 0; }
+            89% { opacity: 0.8; }
+            91% { opacity: 0.4; }
+            93% { opacity: 0.6; }
+        }
+        .weather-bg-thunder .thunder-cloud {
+            position: absolute;
+            border-radius: 60px;
+        }
+        .weather-bg-thunder .thunder-cloud::before,
+        .weather-bg-thunder .thunder-cloud::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+        }
+        .weather-bg-thunder .tc-main {
+            background: rgba(25,25,45,0.85);
+            filter: blur(1px);
+        }
+        .weather-bg-thunder .tc-main::before,
+        .weather-bg-thunder .tc-main::after {
+            background: rgba(25,25,45,0.85);
+        }
+        .weather-bg-thunder .tc1 { width: 280px; height: 75px; top: -20px; left: -50px; }
+        .weather-bg-thunder .tc1::before { width: 120px; height: 120px; top: -60px; left: 60px; }
+        .weather-bg-thunder .tc1::after { width: 90px; height: 90px; top: -45px; left: 150px; }
+        .weather-bg-thunder .tc2 { width: 200px; height: 60px; top: 5px; left: 220px; opacity: 0.7; }
+        .weather-bg-thunder .tc2::before { width: 82px; height: 82px; top: -41px; left: 42px; }
+        .weather-bg-thunder .tc2::after { width: 65px; height: 65px; top: -30px; left: 105px; }
+
+        /* ========== SNOW - 超高清雪天 ========== */
+        .weather-bg-snow {
+            background:
+                radial-gradient(ellipse 90% 60% at 40% 20%, rgba(180,200,220,0.3) 0%, transparent 60%),
+                radial-gradient(ellipse 70% 50% at 60% 85%, rgba(150,175,195,0.25) 0%, transparent 60%),
+                linear-gradient(180deg, #4A6B7D 0%, #6B8E9F 25%, #8FA8B8 55%, #B0C4D0 85%, #C5D5DE 100%);
+        }
+        .weather-bg-snow .snow-container {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            overflow: hidden;
+            z-index: 3;
+        }
+        .weather-bg-snow .snowflake {
+            position: absolute;
+            color: rgba(255,255,255,0.9);
+            animation: snowSway linear infinite;
+            text-shadow: 0 0 4px rgba(255,255,255,0.5);
+        }
+        .weather-bg-snow .snowflake.small {
+            color: rgba(255,255,255,0.6);
+            font-size: 8px;
+            filter: blur(0.5px);
+        }
+        .weather-bg-snow .snowflake.medium {
+            color: rgba(255,255,255,0.85);
+            font-size: 12px;
+        }
+        .weather-bg-snow .snowflake.large {
+            color: rgba(255,255,255,0.95);
+            font-size: 18px;
+            text-shadow: 0 0 8px rgba(255,255,255,0.6);
+        }
+        @keyframes snowSway {
+            0% { 
+                transform: translateY(-15px) translateX(0) rotate(0deg); 
+                opacity: 0; 
+            }
+            10% { opacity: 1; }
+            25% { transform: translateY(70px) translateX(15px) rotate(90deg); }
+            50% { transform: translateY(150px) translateX(-10px) rotate(180deg); }
+            75% { transform: translateY(240px) translateX(20px) rotate(270deg); }
+            90% { opacity: 1; }
+            100% { 
+                transform: translateY(340px) translateX(5px) rotate(360deg); 
+                opacity: 0; 
+            }
+        }
+        .weather-bg-snow .snow-cloud {
+            position: absolute;
+            background: rgba(140,160,180,0.5);
+            border-radius: 60px;
+            filter: blur(2px);
+        }
+        .weather-bg-snow .snow-cloud::before,
+        .weather-bg-snow .snow-cloud::after {
+            content: '';
+            position: absolute;
+            background: rgba(140,160,180,0.5);
+            border-radius: 50%;
+        }
+        .weather-bg-snow .sc1 { width: 220px; height: 65px; top: -10px; left: -30px; }
+        .weather-bg-snow .sc1::before { width: 95px; height: 95px; top: -47px; left: 48px; }
+        .weather-bg-snow .sc1::after { width: 72px; height: 72px; top: -34px; left: 120px; }
+
+        /* ========== FOG - 超高清雾天 ========== */
+        .weather-bg-fog {
+            background:
+                radial-gradient(ellipse 100% 50% at 50% 100%, rgba(200,210,220,0.4) 0%, transparent 60%),
+                linear-gradient(180deg, #7A8A9A 0%, #8899AA 25%, #99AABB 55%, #AABBCC 85%, #B8C5D2 100%);
+        }
+        .weather-bg-fog .fog-layer {
+            position: absolute;
+            width: 250%;
+            height: 100%;
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(255,255,255,0.15) 20%, 
+                rgba(255,255,255,0.25) 40%, 
+                rgba(255,255,255,0.2) 60%, 
+                rgba(255,255,255,0.12) 80%, 
+                transparent 100%);
+            animation: fogDriftSlow 25s ease-in-out infinite;
+            filter: blur(8px);
+        }
+        .weather-bg-fog .fog-mid {
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(255,255,255,0.2) 25%, 
+                rgba(255,255,255,0.35) 50%, 
+                rgba(255,255,255,0.18) 75%, 
+                transparent 100%);
+            animation: fogDriftMid 18s ease-in-out infinite;
+            animation-delay: -5s;
+            filter: blur(4px);
+        }
+        .weather-bg-fog .fog-near {
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(255,255,255,0.25) 30%, 
+                rgba(255,255,255,0.4) 55%, 
+                rgba(255,255,255,0.2) 70%, 
+                transparent 100%);
+            animation: fogDriftFast 12s ease-in-out infinite;
+            animation-delay: -8s;
+        }
+        @keyframes fogDriftSlow {
+            0%, 100% { transform: translateX(-40%); }
+            50% { transform: translateX(-10%); }
+        }
+        @keyframes fogDriftMid {
+            0%, 100% { transform: translateX(-35%); }
+            50% { transform: translateX(-5%); }
+        }
+        @keyframes fogDriftFast {
+            0%, 100% { transform: translateX(-30%); }
+            50% { transform: translateX(0%); }
+        }
+        .weather-bg-fog .fog-light-rays {
+            position: absolute;
+            top: 0; left: 30%;
+            width: 200px; height: 100%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, transparent 60%);
+            transform: skewX(-15deg);
+            filter: blur(10px);
+        }
+
+        .weather-bg-wind {
+            background: 
+                radial-gradient(ellipse 120% 60% at 80% 15%, rgba(140,160,180,0.35) 0%, transparent 55%),
+                radial-gradient(ellipse 100% 50% at 20% 85%, rgba(90,120,150,0.3) 0%, transparent 60%),
+                linear-gradient(180deg, #5A7896 0%, #7A94AF 25%, #9AB0C5 55%, #B0C4D6 85%, #BFCEDB 100%);
+        }
+        .weather-bg-wind .wind-container {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            overflow: hidden;
+        }
+        .weather-bg-wind .wind-line {
+            position: absolute;
+            height: 1.5px;
+            background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.6) 30%, rgba(255,255,255,0.8) 60%, transparent 100%);
+            border-radius: 2px;
+            left: -20%;
+            animation: windLineSweep linear infinite;
+        }
+        @keyframes windLineSweep {
+            0% { transform: translateX(0) skewX(-25deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 0.8; }
+            100% { transform: translateX(700px) skewX(-25deg); opacity: 0; }
+        }
+        .weather-bg-wind .wind-cloud {
+            position: absolute;
+            background: radial-gradient(ellipse at center, rgba(220,230,240,0.7) 0%, rgba(200,215,230,0.5) 40%, transparent 75%);
+            border-radius: 50%;
+            filter: blur(15px);
+        }
+        .weather-bg-wind .wc1 {
+            top: 10%; left: -10%;
+            width: 250px; height: 100px;
+            animation: windCloudDrift 14s linear infinite;
+        }
+        .weather-bg-wind .wc2 {
+            top: 30%; left: -20%;
+            width: 180px; height: 70px;
+            animation: windCloudDrift 10s linear infinite;
+            animation-delay: -3s;
+        }
+        .weather-bg-wind .wc3 {
+            top: 55%; left: -15%;
+            width: 300px; height: 120px;
+            animation: windCloudDrift 18s linear infinite;
+            animation-delay: -6s;
+        }
+        @keyframes windCloudDrift {
+            0% { transform: translateX(0); opacity: 0; }
+            10% { opacity: 0.8; }
+            90% { opacity: 0.6; }
+            100% { transform: translateX(700px); opacity: 0; }
+        }
+        .weather-bg-wind .wind-dust-layer {
+            position: absolute;
+            top: 0; left: 0;
+            width: 200%;
+            height: 100%;
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(200,215,230,0.08) 25%, 
+                rgba(180,200,220,0.15) 50%, 
+                rgba(200,215,230,0.08) 75%, 
+                transparent 100%);
+            animation: windDustDrift 4s linear infinite;
+            filter: blur(20px);
+        }
+        @keyframes windDustDrift {
+            0% { transform: translateX(-25%); }
+            100% { transform: translateX(0%); }
+        }
+
+        /* ========== Traffic Animation Styles ========== */
+        .traffic-scene {
+            position: absolute;
+            bottom: 10px;
+            left: 0;
+            right: 0;
+            width: 100%;
+            height: 130px;
+            pointer-events: none;
+            z-index: 15;
+            opacity: 0.95;
+            overflow: hidden;
+        }
+        .traffic-road {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 48px;
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border-top: 2px solid #fbbf24;
+            border-bottom: 2px solid #fbbf24;
+        }
+        .traffic-road-upper {
+            bottom: 52px;
+        }
+        .traffic-road-lower {
+            bottom: 2px;
+        }
+        .road-divider {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: repeating-linear-gradient(90deg, rgba(255,255,255,0.5) 0px, rgba(255,255,255,0.5) 15px, transparent 15px, transparent 30px);
+            transform: translateY(-50%);
+        }
+        .traffic-light-container {
+            position: absolute;
+            width: 36px;
+            height: 80px;
+            z-index: 20;
+        }
+        .traffic-light-left {
+            bottom: 90px;
+            left: 4px;
+        }
+        .traffic-light-right {
+            bottom: 90px;
+            right: 4px;
+        }
+        .traffic-light-container svg {
+            filter: drop-shadow(0 0 8px rgba(0,229,255,0.3));
+        }
+        .traffic-light-container svg .tl-red,
+        .traffic-light-container svg .tl-red-inner {
+            opacity: 0.3;
+            transition: opacity 0.3s ease;
+        }
+        .traffic-light-container svg .tl-yellow,
+        .traffic-light-container svg .tl-yellow-inner {
+            opacity: 0.3;
+            transition: opacity 0.3s ease;
+        }
+        .traffic-light-container svg .tl-green,
+        .traffic-light-container svg .tl-green-inner {
+            opacity: 0.3;
+            transition: opacity 0.3s ease;
+        }
+        .traffic-light-container svg.light-red .tl-red {
+            opacity: 1;
+            filter: drop-shadow(0 0 15px #ef4444);
+        }
+        .traffic-light-container svg.light-red .tl-red-inner {
+            opacity: 0.8;
+        }
+        .traffic-light-container svg.light-yellow .tl-yellow {
+            opacity: 1;
+            filter: drop-shadow(0 0 15px #f59e0b);
+        }
+        .traffic-light-container svg.light-yellow .tl-yellow-inner {
+            opacity: 0.8;
+        }
+        .traffic-light-container svg.light-green .tl-green {
+            opacity: 1;
+            filter: drop-shadow(0 0 15px #10b981);
+        }
+        .traffic-light-container svg.light-green .tl-green-inner {
+            opacity: 0.8;
+        }
+
+        .vehicle {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4));
+            z-index: 10;
+        }
+        .vehicle-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .v-right-fast, .v-right-slow {
+            left: -50px;
+            animation: vDriveRight linear infinite;
+        }
+        .v-left-fast, .v-left-slow {
+            left: 220px;
+            animation: vDriveLeft linear infinite;
+        }
+
+        @keyframes vDriveRight {
+            0% { left: -50px; }
+            100% { left: 260px; }
+        }
+        @keyframes vDriveLeft {
+            0% { left: 260px; }
+            100% { left: -50px; }
+        }
+
+        /* 堵车效果 - 减速而非停止 */
+        .vehicle.jammed {
+            animation-duration: 30s !important;
+        }
+        .car-bounce {
+            animation: carBounce 0.5s ease-in-out infinite;
+        }
+        @keyframes carBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-2px); }
+        }
+
+        /* ========== Road List Background Animation ========== */
+        .road-list-bg {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .road-list-bg::before {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(ellipse at 30% 20%, rgba(0,229,255,0.08) 0%, transparent 50%),
+                        radial-gradient(ellipse at 70% 80%, rgba(139,92,246,0.06) 0%, transparent 50%);
+            animation: bgFloat 20s ease-in-out infinite;
+        }
+        .road-list-bg::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image:
+                linear-gradient(rgba(0,229,255,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,229,255,0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+        @keyframes bgFloat {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(2%, 1%) rotate(0.5deg); }
+            50% { transform: translate(0, 2%) rotate(0deg); }
+            75% { transform: translate(-2%, 1%) rotate(-0.5deg); }
+        }
+        .floating-dot {
+            position: absolute;
+            width: 4px; height: 4px;
+            border-radius: 50%;
+            background: rgba(0,229,255,0.6);
+            box-shadow: 0 0 8px rgba(0,229,255,0.4);
+            animation: floatDot linear infinite;
+        }
+        .floating-dot.purple {
+            background: rgba(139,92,246,0.6);
+            box-shadow: 0 0 8px rgba(139,92,246,0.4);
+        }
+        @keyframes floatDot {
+            0% { transform: translateY(100%) translateX(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) translateX(30px); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="h-screen overflow-hidden">
+    <div class="flex h-full relative">
+        <div class="absolute inset-0">
+            <img src="assets/bg/tech-dark-gradient.jpg" class="absolute inset-0 w-full h-full object-cover opacity-65" alt="Tech Background" />
+            <img src="assets/bg/circuit-board-dark.jpg" class="absolute inset-0 w-full h-full object-cover opacity-15" alt="Circuit Board" />
+            <img src="assets/bg/matrix-code-dark.jpg" class="absolute inset-0 w-full h-full object-cover opacity-12" alt="Matrix Code" />
+            <img src="assets/bg/cyber-grid-dark.jpg" class="absolute inset-0 w-full h-full object-cover opacity-30" alt="Cyber Grid" />
+            <img src="assets/bg/digital-network-dark.jpg" class="absolute inset-0 w-full h-full object-cover opacity-22" alt="Digital Network" />
+            <img src="assets/bg/data-flow-dark.jpg" class="absolute inset-0 w-full h-full object-cover opacity-18" alt="Data Flow" />
+            <img src="assets/bg/futuristic-dark-blue.jpg" class="absolute inset-0 w-full h-full object-cover opacity-15" alt="Futuristic Blue" />
+            <div class="absolute inset-0" style="background-image: url('assets/bg/grid-pattern.svg'); background-size: cover; opacity: 0.5;"></div>
+            <div class="absolute inset-0" style="background-image: url('assets/bg/glow-orbs.svg'); background-size: cover; opacity: 0.25;"></div>
+            <div class="absolute inset-0" style="background-image: url('assets/bg/gradient-cyber.svg'); background-size: cover; opacity: 0.3;"></div>
+            <div class="absolute inset-0 bg-gradient-to-b from-[rgba(0,229,255,0.03)] via-transparent to-[rgba(139,92,246,0.05)]"></div>
+            <div class="absolute inset-0 bg-gradient-to-r from-[rgba(0,229,255,0.02)] via-transparent to-[rgba(139,92,246,0.03)]"></div>
+            <div class="absolute top-0 left-0 w-96 h-96 bg-gradient-radial from-cyan-500/10 to-transparent rounded-full blur-3xl"></div>
+            <div class="absolute bottom-0 right-0 w-[500px] h-[500px] bg-gradient-radial from-purple-500/8 to-transparent rounded-full blur-3xl"></div>
+            <canvas id="bg-particles" class="absolute inset-0 pointer-events-none opacity-50"></canvas>
+            <div class="absolute inset-0 overflow-hidden pointer-events-none">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[rgba(0,229,255,0.4)] to-transparent animate-scan"></div>
+            </div>
+            <div class="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-black/10"></div>
+            <div class="absolute inset-0 bg-gradient-to-b from-[rgba(2,6,23,0.3)] via-transparent to-[rgba(2,6,23,0.5)]"></div>
+        </div>
+
+        <!-- Sidebar -->
+        <aside class="w-56 flex-shrink-0 bg-[#0b1120]/25 backdrop-blur-md border-r border-slate-800/20 flex flex-col relative z-10 overflow-hidden" style="padding-bottom: 0;">
+            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-48 bg-gradient-radial from-cyan-500/8 to-transparent rounded-full blur-3xl pointer-events-none"></div>
+            <div class="p-5 text-center border-b border-slate-800/40 relative">
+                <div class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-500/20 via-blue-500/15 to-purple-500/10 border border-cyan-500/20 mb-3 shadow-lg shadow-cyan-500/10">
+                    <i class="fa-solid fa-traffic-light text-cyan-400"></i>
+                </div>
+                <div class="text-cyan-400 font-black text-sm tracking-[0.2em] leading-tight">TRAFFIC<br>MONITOR</div>
+                <div class="text-[10px] text-slate-500 mt-1.5 font-mono tracking-wider">v2.1.0 PRO</div>
+            </div>
+            <nav class="flex-1 py-3 px-3 space-y-1">
+                <div class="text-[10px] text-slate-600 uppercase tracking-wider px-3 py-2 font-semibold">导航</div>
+                <a href="#" class="nav-item active flex items-center gap-3 px-3 py-2.5 text-sm rounded-lg" onclick="switchPage('dashboard', this)">
+                    <div class="w-7 h-7 rounded-md bg-cyan-500/15 flex items-center justify-center"><i class="fa-solid fa-chart-line text-cyan-400 text-xs"></i></div>
+                    <span>监控大屏</span>
+                </a>
+                <a href="#" class="nav-item flex items-center gap-3 px-3 py-2.5 text-sm rounded-lg" onclick="switchPage('search', this)">
+                    <div class="w-7 h-7 rounded-md bg-slate-700/30 flex items-center justify-center"><i class="fa-solid fa-magnifying-glass text-slate-400 text-xs"></i></div>
+                    <span>道路搜索</span>
+                </a>
+                <a href="#" class="nav-item flex items-center gap-3 px-3 py-2.5 text-sm rounded-lg" onclick="switchPage('weather', this)">
+                    <div class="w-7 h-7 rounded-md bg-slate-700/30 flex items-center justify-center"><i class="fa-solid fa-cloud-sun text-slate-400 text-xs"></i></div>
+                    <span>天气预报</span>
+                </a>
+                <a href="#" class="nav-item flex items-center gap-3 px-3 py-2.5 text-sm rounded-lg" onclick="switchPage('help', this)">
+                    <div class="w-7 h-7 rounded-md bg-slate-700/30 flex items-center justify-center"><i class="fa-solid fa-circle-question text-slate-400 text-xs"></i></div>
+                    <span>帮助中心</span>
+                </a>
+            </nav>
+            <div class="traffic-scene">
+                <!-- 上行道路 (从右到左) -->
+                <div class="traffic-road traffic-road-upper">
+                    <div class="road-divider"></div>
+                </div>
+                <!-- 下行道路 (从左到右) -->
+                <div class="traffic-road traffic-road-lower">
+                    <div class="road-divider"></div>
+                </div>
+
+                <!-- 上行车辆 (从右到左) - 图标默认朝左，不需要翻转 -->
+                <!-- 上行快车道 -->
+                <div class="vehicle v-left-fast" style="animation-duration: 5s; animation-delay: 0s; bottom: 70px;">
+                    <img src="assets/icons/openmoji-car.png" alt="Car" class="vehicle-img" />
+                </div>
+                <div class="vehicle v-left-fast" style="animation-duration: 5s; animation-delay: 2.5s; bottom: 70px;">
+                    <img src="assets/icons/openmoji-rv.png" alt="SUV" class="vehicle-img" />
+                </div>
+                <!-- 上行慢车道 -->
+                <div class="vehicle v-left-slow" style="animation-duration: 10s; animation-delay: 1s; bottom: 52px;">
+                    <img src="assets/icons/openmoji-bus.png" alt="Bus" class="vehicle-img" />
+                </div>
+                <div class="vehicle v-left-slow" style="animation-duration: 10s; animation-delay: 6s; bottom: 52px;">
+                    <img src="assets/icons/openmoji-truck.png" alt="Truck" class="vehicle-img" />
+                </div>
+
+                <!-- 下行车辆 (从左到右) - 需要翻转使车头朝右 -->
+                <!-- 下行快车道 -->
+                <div class="vehicle v-right-fast" style="animation-duration: 5s; animation-delay: 0s; bottom: 20px;">
+                    <img src="assets/icons/openmoji-car.png" alt="Car" class="vehicle-img" style="transform: scaleX(-1);" />
+                </div>
+                <div class="vehicle v-right-fast" style="animation-duration: 5s; animation-delay: 2.5s; bottom: 20px;">
+                    <img src="assets/icons/openmoji-taxi.png" alt="Taxi" class="vehicle-img" style="transform: scaleX(-1);" />
+                </div>
+                <!-- 下行慢车道 -->
+                <div class="vehicle v-right-slow" style="animation-duration: 10s; animation-delay: 2s; bottom: 2px;">
+                    <img src="assets/icons/openmoji-bus.png" alt="Bus" class="vehicle-img" style="transform: scaleX(-1);" />
+                </div>
+                <div class="vehicle v-right-slow" style="animation-duration: 10s; animation-delay: 7s; bottom: 2px;">
+                    <img src="assets/icons/openmoji-truck.png" alt="Truck" class="vehicle-img" style="transform: scaleX(-1);" />
+                </div>
+                <div class="vehicle v-right-slow" style="animation-duration: 10s; animation-delay: 4s; bottom: 2px;">
+                    <img src="assets/icons/openmoji-rv.png" alt="SUV" class="vehicle-img" style="transform: scaleX(-1);" />
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col bg-dark-900/30 backdrop-blur-lg relative z-10">
+            <!-- Header -->
+            <header class="h-16 bg-[#0b1120]/40 backdrop-blur-lg border-b border-slate-800/30 flex items-center justify-between px-6">
+                <h1 id="page-title" class="text-lg font-bold text-slate-100">监控大屏</h1>
+                <div class="flex items-center gap-4">
+                    <span id="current-city-badge" class="px-4 py-1.5 bg-gradient-to-r from-cyan-500/10 to-blue-500/5 text-cyan-400 text-xs rounded-xl border border-cyan-500/20 shadow-sm shadow-cyan-500/5 font-medium">
+                        <i class="fa-solid fa-location-dot mr-1.5"></i><span id="current-city">济南市</span>
+                    </span>
+                </div>
+            </header>
+
+            <!-- Page: Dashboard -->
+            <div id="page-dashboard" class="flex-1 flex overflow-hidden">
+                <div class="flex-1 flex flex-col">
+                    <!-- Top Filter Bar -->
+                    <div class="h-14 bg-dark-800 border-b border-dark-700 flex items-center px-4 gap-3">
+                        <select id="province-select" class="bg-dark-700 border border-dark-600 text-accent-cyan text-sm rounded-lg px-3 py-1.5 outline-none focus:border-accent-cyan" onchange="onProvinceChange(this.value)">
+                            <option>山东省</option>
+                        </select>
+                        <select id="city-select" class="bg-dark-700 border border-dark-600 text-slate-200 text-sm rounded-lg px-3 py-1.5 outline-none focus:border-accent-cyan" onchange="onCityChange(this.value)">
+                        </select>
+                        <select id="district-select" class="bg-dark-700 border border-dark-600 text-slate-200 text-sm rounded-lg px-3 py-1.5 outline-none focus:border-accent-purple" onchange="onDistrictChange(this.value)">
+                        </select>
+                        <select id="street-select" class="bg-dark-700 border border-dark-600 text-slate-200 text-sm rounded-lg px-3 py-1.5 outline-none focus:border-accent-purple">
+                            <option>请选择街道</option>
+                        </select>
+                        <button onclick="switchMapSource(event)" class="ml-auto px-4 py-1.5 bg-dark-700 hover:bg-dark-600 border border-dark-600 text-slate-300 text-sm rounded-lg transition-colors">
+                            <i class="fa-solid fa-layer-group mr-1"></i>切换数据源
+                        </button>
+                    </div>
+                    <!-- Map -->
+                    <div class="flex-1 relative">
+                        <div id="map-container"></div>
+                    </div>
+                </div>
+                <!-- Right Sidebar KPI -->
+                <div class="w-72 bg-[#0b1120]/50 backdrop-blur-xl border-l border-slate-800/40 p-4 overflow-y-auto">
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div class="tech-card p-3.5">
+                            <div class="flex items-center gap-2 mb-2">
+                                <div class="w-7 h-7 rounded-lg bg-red-500/10 flex items-center justify-center">
+                                    <i class="fa-solid fa-car-burst text-red-400 text-xs"></i>
+                                </div>
+                                <span class="text-[11px] text-slate-400 font-medium">拥堵</span>
+                            </div>
+                            <div id="kpi-jam" class="text-2xl font-bold text-white kpi-value">0</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">条道路</div>
+                            <div class="mt-2 h-1 rounded-full bg-slate-800/50 overflow-hidden">
+                                <div class="h-full w-1/3 bg-gradient-to-r from-red-500 to-red-400 rounded-full"></div>
+                            </div>
+                        </div>
+                        <div class="tech-card p-3.5">
+                            <div class="flex items-center gap-2 mb-2">
+                                <div class="w-7 h-7 rounded-lg bg-amber-500/10 flex items-center justify-center">
+                                    <i class="fa-solid fa-triangle-exclamation text-amber-400 text-xs"></i>
+                                </div>
+                                <span class="text-[11px] text-slate-400 font-medium">缓行</span>
+                            </div>
+                            <div id="kpi-slow" class="text-2xl font-bold text-white kpi-value">0</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">条道路</div>
+                            <div class="mt-2 h-1 rounded-full bg-slate-800/50 overflow-hidden">
+                                <div class="h-full w-1/4 bg-gradient-to-r from-amber-500 to-amber-400 rounded-full"></div>
+                            </div>
+                        </div>
+                        <div class="tech-card p-3.5">
+                            <div class="flex items-center gap-2 mb-2">
+                                <div class="w-7 h-7 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                                    <i class="fa-solid fa-road text-emerald-400 text-xs"></i>
+                                </div>
+                                <span class="text-[11px] text-slate-400 font-medium">畅通</span>
+                            </div>
+                            <div id="kpi-smooth" class="text-2xl font-bold text-white kpi-value">0</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">条道路</div>
+                            <div class="mt-2 h-1 rounded-full bg-slate-800/50 overflow-hidden">
+                                <div class="h-full w-2/3 bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full"></div>
+                            </div>
+                        </div>
+                        <div class="tech-card p-3.5">
+                            <div class="flex items-center gap-2 mb-2">
+                                <div class="w-7 h-7 rounded-lg bg-cyan-500/10 flex items-center justify-center">
+                                    <i class="fa-solid fa-chart-area text-cyan-400 text-xs"></i>
+                                </div>
+                                <span class="text-[11px] text-slate-400 font-medium">总流量</span>
+                            </div>
+                            <div id="kpi-flow" class="text-2xl font-bold text-white kpi-value">0</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">辆/小时</div>
+                            <div class="mt-2 h-1 rounded-full bg-slate-800/50 overflow-hidden">
+                                <div class="h-full w-3/4 bg-gradient-to-r from-cyan-500 to-cyan-400 rounded-full"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tech-card p-4 mb-4">
+                        <div class="section-title mb-3"><i class="fa-solid fa-ranking-star text-amber-400 text-xs"></i>拥堵TOP5</div>
+                        <div id="rank-list" class="space-y-2"></div>
+                    </div>
+                    <div class="tech-card p-4">
+                        <div class="section-title mb-3"><i class="fa-solid fa-bell text-red-400 text-xs"></i>实时告警</div>
+                        <div id="alert-list" class="space-y-2 text-xs text-slate-400"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page: Search -->
+            <div id="page-search" class="flex-1 flex flex-col overflow-hidden hidden">
+                <div class="bg-dark-800 border-b border-dark-700">
+                    <div class="h-14 flex items-center justify-center px-4 gap-3">
+                        <select id="search-province" class="bg-dark-700 border border-dark-600 text-accent-cyan text-sm rounded-lg px-3 py-1.5 outline-none focus:border-accent-cyan" onchange="onSearchProvinceChange(this.value)"></select>
+                        <select id="search-city" class="bg-dark-700 border border-dark-600 text-slate-200 text-sm rounded-lg px-3 py-1.5 outline-none focus:border-accent-cyan" onchange="onSearchCityChange(this.value)"></select>
+                        <select id="search-district" class="bg-dark-700 border border-dark-600 text-slate-200 text-sm rounded-lg px-3 py-1.5 outline-none focus:border-accent-purple"></select>
+                        <input type="date" id="search-date" class="bg-dark-700 border border-dark-600 text-slate-200 text-sm rounded-lg px-3 py-1.5 outline-none focus:border-accent-green">
+                        <div class="relative">
+                            <input type="text" id="search-keyword" placeholder="搜索道路..." class="bg-dark-700 border border-dark-600 text-slate-200 text-sm rounded-lg px-3 py-1.5 pl-9 outline-none focus:border-accent-cyan w-48" oninput="onSearchInput()" onblur="hideSearchDropdown()">
+                            <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                            <div id="search-dropdown" class="hidden absolute top-full left-0 right-0 mt-1 bg-dark-800 border border-dark-600 rounded-lg shadow-xl overflow-hidden z-50 max-h-60 overflow-y-auto"></div>
+                        </div>
+                    </div>
+                    <div class="h-14 flex items-center justify-center px-4 gap-3 border-t border-dark-700">
+                        <div class="flex items-center gap-2">
+                            <div class="w-6 h-6 rounded-full bg-red-500 flex items-center justify-center text-white text-xs font-bold"><i class="fa-solid fa-location-dot text-[10px]"></i></div>
+                            <select id="route-start" class="bg-dark-700 border border-dark-600 text-slate-200 text-sm rounded-lg px-3 py-1.5 outline-none focus:border-accent-red w-44">
+                                <option value="">选择起点道路...</option>
+                            </select>
+                        </div>
+                        <i class="fa-solid fa-arrow-right-arrow-left text-slate-500 text-xs"></i>
+                        <div class="flex items-center gap-2">
+                            <div class="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center text-white text-xs font-bold"><i class="fa-solid fa-flag-checkered text-[10px]"></i></div>
+                            <select id="route-end" class="bg-dark-700 border border-dark-600 text-slate-200 text-sm rounded-lg px-3 py-1.5 outline-none focus:border-accent-green w-44">
+                                <option value="">选择终点道路...</option>
+                            </select>
+                        </div>
+                        <button onclick="planRoute()" class="px-4 py-1.5 bg-accent-purple text-white text-sm font-bold rounded-lg hover:bg-purple-400 transition-colors">
+                            <i class="fa-solid fa-route mr-1"></i>规划路线
+                        </button>
+                    </div>
+                    <div class="py-3 px-4 border-t border-dark-700">
+                        <div class="text-xs text-slate-500 mb-2 text-center"><i class="fa-solid fa-calendar-days mr-1"></i>热门事件</div>
+                        <div class="flex flex-wrap justify-center gap-2">
+                            <button onclick="selectEvent('高考')" class="event-btn event-btn-red"><i class="fa-solid fa-pen-nib mr-1"></i>高考</button>
+                            <button onclick="selectEvent('考研')" class="event-btn event-btn-purple"><i class="fa-solid fa-book-open mr-1"></i>考研</button>
+                            <button onclick="selectEvent('春节')" class="event-btn event-btn-rose"><i class="fa-solid fa-fireworks mr-1"></i>春节</button>
+                            <button onclick="selectEvent('国庆')" class="event-btn event-btn-rose"><i class="fa-solid fa-flag mr-1"></i>国庆</button>
+                            <button onclick="selectEvent('五一')" class="event-btn event-btn-emerald"><i class="fa-solid fa-umbrella-beach mr-1"></i>五一</button>
+                            <button onclick="selectEvent('演唱会')" class="event-btn event-btn-violet"><i class="fa-solid fa-microphone-lines mr-1"></i>演唱会</button>
+                            <button onclick="selectEvent('马拉松')" class="event-btn event-btn-amber"><i class="fa-solid fa-person-running mr-1"></i>马拉松</button>
+                            <button onclick="selectEvent('中考')" class="event-btn event-btn-teal"><i class="fa-solid fa-pencil mr-1"></i>中考</button>
+                            <button onclick="selectEvent('国考')" class="event-btn event-btn-orange"><i class="fa-solid fa-building-columns mr-1"></i>国考</button>
+                            <button onclick="selectEvent('省考')" class="event-btn event-btn-amber"><i class="fa-solid fa-building mr-1"></i>省考</button>
+                            <button onclick="selectEvent('开学')" class="event-btn event-btn-indigo"><i class="fa-solid fa-school mr-1"></i>开学</button>
+                            <button onclick="selectEvent('暑假')" class="event-btn event-btn-orange"><i class="fa-solid fa-sun mr-1"></i>暑假</button>
+                            <button onclick="selectEvent('寒假')" class="event-btn event-btn-blue"><i class="fa-solid fa-snowflake mr-1"></i>寒假</button>
+                            <button onclick="selectEvent('元旦')" class="event-btn event-btn-red"><i class="fa-solid fa-calendar mr-1"></i>元旦</button>
+                            <button onclick="selectEvent('清明')" class="event-btn event-btn-emerald"><i class="fa-solid fa-flower-2 mr-1"></i>清明</button>
+                            <button onclick="selectEvent('端午')" class="event-btn event-btn-amber"><i class="fa-solid fa-utensils mr-1"></i>端午</button>
+                            <button onclick="selectEvent('中秋')" class="event-btn event-btn-violet"><i class="fa-solid fa-moon mr-1"></i>中秋</button>
+                            <button onclick="selectEvent('雨雪天气')" class="event-btn event-btn-blue"><i class="fa-solid fa-cloud-rain mr-1"></i>雨雪天气</button>
+                            <button onclick="selectEvent('')" class="event-btn-clear"><i class="fa-solid fa-xmark mr-1"></i>清除</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex-1 flex overflow-hidden">
+                    <div class="flex-1 p-6 overflow-y-auto" id="search-result-panel">
+                        <div id="search-default-view" class="h-full">
+                            <div class="grid grid-cols-3 gap-4 mb-6">
+                                <div class="p-4 rounded-xl bg-dark-800/80 border border-dark-700/50">
+                                    <div class="text-xs text-slate-500 mb-1"><i class="fa-solid fa-map-location-dot mr-1"></i>当前城市</div>
+                                    <div id="default-city" class="text-lg font-bold text-white">济南市</div>
+                                </div>
+                                <div class="p-4 rounded-xl bg-dark-800/80 border border-dark-700/50">
+                                    <div class="text-xs text-slate-500 mb-1"><i class="fa-solid fa-road mr-1"></i>道路总数</div>
+                                    <div id="default-road-count" class="text-lg font-bold text-accent-cyan">0</div>
+                                </div>
+                                <div class="p-4 rounded-xl bg-dark-800/80 border border-dark-700/50">
+                                    <div class="text-xs text-slate-500 mb-1"><i class="fa-solid fa-clock mr-1"></i>查询日期</div>
+                                    <div id="default-date" class="text-lg font-bold text-slate-300">--</div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 mb-6">
+                                <div class="p-4 rounded-xl bg-red-500/5 border border-red-500/15">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <div class="w-2 h-2 rounded-full bg-red-500"></div>
+                                        <span class="text-xs text-red-400">拥堵道路</span>
+                                    </div>
+                                    <div id="default-jam-count" class="text-2xl font-bold text-red-400">0</div>
+                                </div>
+                                <div class="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/15">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
+                                        <span class="text-xs text-emerald-400">畅通道路</span>
+                                    </div>
+                                    <div id="default-smooth-count" class="text-2xl font-bold text-emerald-400">0</div>
+                                </div>
+                            </div>
+                            <div class="p-4 rounded-xl bg-dark-800/80 border border-dark-700/50">
+                                <div class="text-sm font-bold text-slate-300 mb-3"><i class="fa-solid fa-info-circle mr-2 text-accent-cyan"></i>使用提示</div>
+                                <ul class="space-y-2 text-xs text-slate-500">
+                                    <li><i class="fa-solid fa-circle-arrow-right mr-2 text-accent-cyan"></i>选择左侧道路查看详细拥堵预测分析</li>
+                                    <li><i class="fa-solid fa-circle-arrow-right mr-2 text-accent-cyan"></i>点击热门事件快速切换到对应日期</li>
+                                    <li><i class="fa-solid fa-circle-arrow-right mr-2 text-accent-cyan"></i>支持按省份/城市/区县筛选道路</li>
+                                    <li><i class="fa-solid fa-circle-arrow-right mr-2 text-accent-cyan"></i>搜索框支持道路名称模糊查询</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page: Weather -->
+            <div id="page-weather" class="flex-1 flex flex-col overflow-hidden hidden">
+                <div class="h-14 bg-dark-800 border-b border-dark-700 flex items-center px-4 gap-3">
+                    <select id="weather-province" class="bg-dark-700 border border-dark-600 text-accent-cyan text-sm rounded-lg px-3 py-1.5 outline-none focus:border-accent-cyan" onchange="onWeatherProvinceChange(this.value)"></select>
+                    <select id="weather-city" class="bg-dark-700 border border-dark-600 text-slate-200 text-sm rounded-lg px-3 py-1.5 outline-none" onchange="loadWeather(this.value)"></select>
+                    <select id="weather-district" class="bg-dark-700 border border-dark-600 text-slate-200 text-sm rounded-lg px-3 py-1.5 outline-none"></select>
+                </div>
+                <div class="flex-1 overflow-y-auto p-6">
+                    <div id="weather-content" class="max-w-4xl mx-auto">
+                        <!-- Weather content loaded by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page: Help -->
+            <div id="page-help" class="flex-1 overflow-y-auto hidden">
+                <div class="max-w-4xl mx-auto p-8">
+                    <div class="glass rounded-2xl p-6 mb-6 border border-accent-cyan/20">
+                        <h2 class="text-accent-cyan text-lg font-bold mb-2"><i class="fa-solid fa-rocket mr-2"></i>欢迎使用帮助中心</h2>
+                        <p class="text-slate-300 text-sm leading-relaxed">这里汇集了系统操作说明、功能介绍和使用指南。点击下方各模块标题即可展开查看详细内容。</p>
+                    </div>
+
+                    <!-- Operation -->
+                    <div class="mb-4">
+                        <button onclick="toggleHelp(this)" class="w-full flex items-center justify-between p-4 bg-dark-800 rounded-xl border border-dark-700 hover:border-accent-cyan/50 transition-colors">
+                            <span class="text-accent-cyan font-bold"><i class="fa-solid fa-book mr-2"></i>操作说明</span>
+                            <i class="fa-solid fa-chevron-right text-slate-500 transition-transform"></i>
+                        </button>
+                        <div class="hidden mt-2 p-4 bg-dark-800/50 rounded-xl border border-dark-700 space-y-3">
+                            <div class="p-3 bg-dark-800 rounded-lg"><div class="text-accent-cyan text-sm font-bold mb-1">地图操作</div><div class="text-slate-400 text-xs">拖拽鼠标平移地图，滚轮缩放，点击道路查看详情</div></div>
+                            <div class="p-3 bg-dark-800 rounded-lg"><div class="text-accent-cyan text-sm font-bold mb-1">地址选择</div><div class="text-slate-400 text-xs">顶部下拉框支持省市联动，选择后自动刷新</div></div>
+                            <div class="p-3 bg-dark-800 rounded-lg"><div class="text-accent-cyan text-sm font-bold mb-1">道路搜索</div><div class="text-slate-400 text-xs">选择城市、日期、特殊事件后搜索，可查看拥堵概率</div></div>
+                        </div>
+                    </div>
+
+                    <!-- Tech -->
+                    <div class="mb-4">
+                        <button onclick="toggleHelp(this)" class="w-full flex items-center justify-between p-4 bg-dark-800 rounded-xl border border-dark-700 hover:border-accent-green/50 transition-colors">
+                            <span class="text-accent-green font-bold"><i class="fa-solid fa-flask mr-2"></i>核心技术</span>
+                            <i class="fa-solid fa-chevron-right text-slate-500 transition-transform"></i>
+                        </button>
+                        <div class="hidden mt-2 p-4 bg-dark-800/50 rounded-xl border border-dark-700">
+                            <p class="text-slate-300 text-sm mb-4"><b>多源融合动态交通评估系统</b> 是本团队独立研发的道路拥堵监测与预测平台。</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div class="p-3 bg-dark-800 rounded-lg border border-dark-700"><div class="text-accent-green text-sm font-bold mb-1">动态权重评估</div><div class="text-slate-400 text-xs">根据路况、天气、事件动态调整权重</div></div>
+                                <div class="p-3 bg-dark-800 rounded-lg border border-dark-700"><div class="text-accent-green text-sm font-bold mb-1">多源数据融合</div><div class="text-slate-400 text-xs">整合地图API、气象、节假日等数据</div></div>
+                                <div class="p-3 bg-dark-800 rounded-lg border border-dark-700"><div class="text-accent-green text-sm font-bold mb-1">时空关联分析</div><div class="text-slate-400 text-xs">历史同期对比，识别异常模式</div></div>
+                                <div class="p-3 bg-dark-800 rounded-lg border border-dark-700"><div class="text-accent-green text-sm font-bold mb-1">实时响应</div><div class="text-slate-400 text-xs">数据按日期种子生成，支持手动刷新</div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Compare Table -->
+                    <div class="mb-4">
+                        <button onclick="toggleHelp(this)" class="w-full flex items-center justify-between p-4 bg-dark-800 rounded-xl border border-dark-700 hover:border-accent-yellow/50 transition-colors">
+                            <span class="text-accent-yellow font-bold"><i class="fa-solid fa-table mr-2"></i>技术对比</span>
+                            <i class="fa-solid fa-chevron-right text-slate-500 transition-transform"></i>
+                        </button>
+                        <div class="hidden mt-2 overflow-x-auto">
+                            <table class="w-full text-sm bg-dark-800 rounded-xl border border-dark-700 overflow-hidden">
+                                <thead><tr class="bg-dark-700 text-accent-cyan"><th class="p-3 text-left">对比维度</th><th class="p-3 text-left">传统监测方式</th><th class="p-3 text-left">本系统方案</th></tr></thead>
+                                <tbody class="text-slate-300">
+                                    <tr class="border-t border-dark-700"><td class="p-3 text-accent-yellow">数据来源</td><td class="p-3 text-slate-400">单一摄像头/地感线圈</td><td class="p-3 text-accent-green">多源融合（地图API+气象+事件）</td></tr>
+                                    <tr class="border-t border-dark-700"><td class="p-3 text-accent-yellow">判定方式</td><td class="p-3 text-slate-400">固定车速阈值</td><td class="p-3 text-accent-green">动态权重综合评估</td></tr>
+                                    <tr class="border-t border-dark-700"><td class="p-3 text-accent-yellow">更新频率</td><td class="p-3 text-slate-400">小时级/天级</td><td class="p-3 text-accent-green">按日期种子生成</td></tr>
+                                    <tr class="border-t border-dark-700"><td class="p-3 text-accent-yellow">预测能力</td><td class="p-3 text-slate-400">无预测功能</td><td class="p-3 text-accent-green">未来一周拥堵预测</td></tr>
+                                    <tr class="border-t border-dark-700"><td class="p-3 text-accent-yellow">覆盖范围</td><td class="p-3 text-slate-400">重点路口/路段</td><td class="p-3 text-accent-green">全省道路网络覆盖</td></tr>
+                                    <tr class="border-t border-dark-700"><td class="p-3 text-accent-yellow">特殊事件</td><td class="p-3 text-slate-400">人工上报为主</td><td class="p-3 text-accent-green">高考/演唱会/节假日自动加权</td></tr>
+                                    <tr class="border-t border-dark-700"><td class="p-3 text-accent-yellow">量化精度</td><td class="p-3 text-slate-400">粗略等级划分</td><td class="p-3 text-accent-green">0-100%概率量化输出</td></tr>
+                                </tbody>
+                            </table>
+                            <p class="text-slate-500 text-xs mt-2">💡 本系统采用多源融合评估方法，综合考虑路况、天气、事件等因素</p>
+                        </div>
+                    </div>
+
+                    <!-- Model Evaluation -->
+                    <div class="mb-4">
+                        <button onclick="toggleHelp(this)" class="w-full flex items-center justify-between p-4 bg-dark-800 rounded-xl border border-dark-700 hover:border-accent-cyan/50 transition-colors">
+                            <span class="text-accent-cyan font-bold"><i class="fa-solid fa-flask-vial mr-2"></i>评估方法</span>
+                            <i class="fa-solid fa-chevron-right text-slate-500 transition-transform"></i>
+                        </button>
+                        <div class="hidden mt-2 p-4 bg-dark-800/50 rounded-xl border border-dark-700 space-y-3">
+                            <div class="p-3 bg-dark-800 rounded-lg"><div class="text-accent-cyan text-sm font-bold mb-1">拥堵概率计算</div><div class="text-slate-400 text-xs">基于道路等级、天气影响、特殊事件、时间段动态计算拥堵概率（0-100%）</div></div>
+                            <div class="p-3 bg-dark-800 rounded-lg"><div class="text-accent-green text-sm font-bold mb-1">道路连通性分析</div><div class="text-slate-400 text-xs">基于无向图的BFS算法，实现城市间道路最短路径规划</div></div>
+                            <div class="p-3 bg-dark-800 rounded-lg"><div class="text-accent-purple text-sm font-bold mb-1">路径丰富度优化</div><div class="text-slate-400 text-xs">在最短路径基础上插入途经道路，确保展示4-6条道路</div></div>
+                        </div>
+                    </div>
+
+                    <!-- About -->
+                    <div class="mb-4">
+                        <button onclick="toggleHelp(this)" class="w-full flex items-center justify-between p-4 bg-dark-800 rounded-xl border border-dark-700 hover:border-accent-purple/50 transition-colors">
+                            <span class="text-accent-purple font-bold"><i class="fa-solid fa-circle-info mr-2"></i>关于系统</span>
+                            <i class="fa-solid fa-chevron-right text-slate-500 transition-transform"></i>
+                        </button>
+                        <div class="hidden mt-2 p-4 bg-dark-800/50 rounded-xl border border-dark-700 text-sm text-slate-300 space-y-2">
+                            <p class="text-accent-purple font-bold text-base">多源融合动态交通评估系统</p>
+                            <p>版本：v2.1.0 Pro</p>
+                            <p>开发团队：交通数据工程实验室</p>
+                            <p>联系邮箱：support@traffic-lab.cn</p>
+                            <p class="text-slate-500 text-xs pt-2">本系统基于多源数据融合技术构建，集成高德/百度地图实时路况，采用动态权重评估模型实现全省道路交通态势感知与预测。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://webapi.amap.com/maps?v=2.0&key=5991202efe562d53308170db0bbce527"></script>
+    <script>
+        (function() {
+            const canvas = document.getElementById('bg-particles');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            let width, height;
+            const particles = [];
+            
+            function resize() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+            }
+            
+            function createParticle() {
+                return {
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    vx: (Math.random() - 0.5) * 0.3,
+                    vy: (Math.random() - 0.5) * 0.3,
+                    size: Math.random() * 2 + 0.5,
+                    opacity: Math.random() * 0.5 + 0.1,
+                    color: ['#00e5ff', '#8B5CF6', '#10B981'][Math.floor(Math.random() * 3)]
+                };
+            }
+            
+            function init() {
+                resize();
+                for (let i = 0; i < 60; i++) {
+                    particles.push(createParticle());
+                }
+                animate();
+            }
+            
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+                
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    
+                    if (p.x < 0) p.x = width;
+                    if (p.x > width) p.x = 0;
+                    if (p.y < 0) p.y = height;
+                    if (p.y > height) p.y = 0;
+                    
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = p.opacity;
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size * 2, 0, Math.PI * 2);
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = p.opacity * 0.3;
+                    ctx.fill();
+                });
+                
+                ctx.globalAlpha = 0.15;
+                for (let i = 0; i < particles.length; i++) {
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const dx = particles[i].x - particles[j].x;
+                        const dy = particles[i].y - particles[j].y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (dist < 120) {
+                            ctx.beginPath();
+                            ctx.moveTo(particles[i].x, particles[i].y);
+                            ctx.lineTo(particles[j].x, particles[j].y);
+                            ctx.strokeStyle = particles[i].color;
+                            ctx.lineWidth = 0.5 * (1 - dist / 120);
+                            ctx.stroke();
+                        }
+                    }
+                }
+                
+                requestAnimationFrame(animate);
+            }
+            
+            window.addEventListener('resize', resize);
+            init();
+        })();
+    </script>
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

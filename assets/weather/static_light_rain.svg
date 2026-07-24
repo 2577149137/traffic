@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="rainCloudGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#a8b8cc"/>
+      <stop offset="100%" stop-color="#7a8da6"/>
+    </linearGradient>
+    <filter id="rainCloudShadow"><feDropShadow dx="2" dy="4" stdDeviation="4" flood-opacity="0.2"/></filter>
+  </defs>
+  <g filter="url(#rainCloudShadow)">
+    <ellipse cx="100" cy="75" rx="55" ry="28" fill="url(#rainCloudGrad)"/>
+    <ellipse cx="70" cy="80" rx="32" ry="24" fill="#8b9db4"/>
+    <ellipse cx="130" cy="82" rx="30" ry="22" fill="#8b9db4"/>
+    <ellipse cx="90" cy="60" rx="28" ry="22" fill="#9aabc2"/>
+    <ellipse cx="118" cy="58" rx="25" ry="18" fill="#9aabc2"/>
+  </g>
+  <g>
+    <path d="M70 115 Q72 125 68 135" stroke="#5AC8FA" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.8"/>
+    <path d="M95 118 Q97 130 93 142" stroke="#5AC8FA" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.9"/>
+    <path d="M120 115 Q122 125 118 135" stroke="#5AC8FA" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.7"/>
+    <path d="M145 120 Q147 130 143 140" stroke="#5AC8FA" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+    <path d="M55 122 Q57 132 53 142" stroke="#5AC8FA" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

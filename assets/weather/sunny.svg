@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" class="weather-icon sunny">
+  <defs>
+    <radialGradient id="sunGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFD93D"/>
+      <stop offset="60%" stop-color="#FF6B35"/>
+      <stop offset="100%" stop-color="#FF6B35" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="sunGlow">
+      <feGaussianBlur stdDeviation="8" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <circle cx="100" cy="100" r="70" fill="url(#sunGrad)" filter="url(#sunGlow)" class="sun-ring">
+    <animate attributeName="r" values="68;72;68" dur="3s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.8;1;0.8" dur="3s" repeatCount="indefinite"/>
+  </circle>
+  
+  <circle cx="100" cy="100" r="40" fill="#FFD93D" class="sun-core">
+    <animate attributeName="r" values="38;42;38" dur="3s" repeatCount="indefinite"/>
+  </circle>
+  
+  <g class="sun-rays">
+    <line x1="100" y1="30" x2="100" y2="15" stroke="#FFD93D" stroke-width="4" stroke-linecap="round">
+      <animate attributeName="y2" values="15;10;15" dur="2s" repeatCount="indefinite"/>
+    </line>
+    <line x1="100" y1="170" x2="100" y2="185" stroke="#FFD93D" stroke-width="4" stroke-linecap="round">
+      <animate attributeName="y2" values="185;190;185" dur="2s" repeatCount="indefinite"/>
+    </line>
+    <line x1="30" y1="100" x2="15" y2="100" stroke="#FFD93D" stroke-width="4" stroke-linecap="round">
+      <animate attributeName="x2" values="15;10;15" dur="2s" repeatCount="indefinite"/>
+    </line>
+    <line x1="170" y1="100" x2="185" y2="100" stroke="#FFD93D" stroke-width="4" stroke-linecap="round">
+      <animate attributeName="x2" values="185;190;185" dur="2s" repeatCount="indefinite"/>
+    </line>
+    <line x1="50" y1="50" x2="40" y2="40" stroke="#FFD93D" stroke-width="4" stroke-linecap="round">
+      <animate attributeName="opacity" values="1;0.6;1" dur="2.5s" repeatCount="indefinite"/>
+    </line>
+    <line x1="150" y1="50" x2="160" y2="40" stroke="#FFD93D" stroke-width="4" stroke-linecap="round">
+      <animate attributeName="opacity" values="0.6;1;0.6" dur="2.5s" repeatCount="indefinite"/>
+    </line>
+    <line x1="50" y1="150" x2="40" y2="160" stroke="#FFD93D" stroke-width="4" stroke-linecap="round">
+      <animate attributeName="opacity" values="0.6;1;0.6" dur="2.5s" repeatCount="indefinite"/>
+    </line>
+    <line x1="150" y1="150" x2="160" y2="160" stroke="#FFD93D" stroke-width="4" stroke-linecap="round">
+      <animate attributeName="opacity" values="1;0.6;1" dur="2.5s" repeatCount="indefinite"/>
+    </line>
+  </g>
+</svg>
+
+<style>
+.weather-icon.sunny .sun-core {
+  filter: drop-shadow(0 0 10px rgba(255, 217, 61, 0.8));
+}
+</style>

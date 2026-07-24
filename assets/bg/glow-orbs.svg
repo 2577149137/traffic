@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080">
+  <defs>
+    <radialGradient id="glow1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:rgba(0,229,255,0.4);stop-opacity:1" />
+      <stop offset="30%" style="stop-color:rgba(0,229,255,0.2);stop-opacity:1" />
+      <stop offset="100%" style="stop-color:rgba(0,229,255,0);stop-opacity:1" />
+    </radialGradient>
+    <radialGradient id="glow2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:rgba(139,92,246,0.35);stop-opacity:1" />
+      <stop offset="30%" style="stop-color:rgba(139,92,246,0.15);stop-opacity:1" />
+      <stop offset="100%" style="stop-color:rgba(139,92,246,0);stop-opacity:1" />
+    </radialGradient>
+    <radialGradient id="glow3" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:rgba(59,130,246,0.25);stop-opacity:1" />
+      <stop offset="30%" style="stop-color:rgba(59,130,246,0.1);stop-opacity:1" />
+      <stop offset="100%" style="stop-color:rgba(59,130,246,0);stop-opacity:1" />
+    </radialGradient>
+    <radialGradient id="glow4" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:rgba(16,185,129,0.18);stop-opacity:1" />
+      <stop offset="30%" style="stop-color:rgba(16,185,129,0.08);stop-opacity:1" />
+      <stop offset="100%" style="stop-color:rgba(16,185,129,0);stop-opacity:1" />
+    </radialGradient>
+    <radialGradient id="glow5" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:rgba(245,158,11,0.15);stop-opacity:1" />
+      <stop offset="30%" style="stop-color:rgba(245,158,11,0.06);stop-opacity:1" />
+      <stop offset="100%" style="stop-color:rgba(245,158,11,0);stop-opacity:1" />
+    </radialGradient>
+  </defs>
+  <circle cx="576" cy="216" r="300" fill="url(#glow1)" />
+  <circle cx="1344" cy="864" r="250" fill="url(#glow2)" />
+  <circle cx="960" cy="540" r="180" fill="url(#glow3)" />
+  <circle cx="180" cy="756" r="120" fill="url(#glow4)" />
+  <circle cx="1740" cy="180" r="100" fill="url(#glow5)" />
+</svg>

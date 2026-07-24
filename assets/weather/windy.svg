@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" class="weather-icon windy">
+  <defs>
+    <linearGradient id="windGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="white" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#7EC8E3" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="windGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="white" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#A8D5E5" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  
+  <g class="wind-lines">
+    <path d="M10 60 Q50 50 100 60 Q150 70 180 55" stroke="url(#windGrad1)" stroke-width="4" fill="none" stroke-linecap="round">
+      <animate attributeName="opacity" values="0;1;0" dur="2s" repeatCount="indefinite"/>
+      <animateTransform attributeName="transform" type="translate" values="-20,0;20,0;-20,0" dur="2s" repeatCount="indefinite"/>
+    </path>
+    
+    <path d="M20 100 Q70 85 130 100 Q170 110 190 95" stroke="url(#windGrad1)" stroke-width="5" fill="none" stroke-linecap="round">
+      <animate attributeName="opacity" values="0;0.9;0" dur="2.5s" repeatCount="indefinite" begin="0.3s"/>
+      <animateTransform attributeName="transform" type="translate" values="-25,0;25,0;-25,0" dur="2.5s" repeatCount="indefinite" begin="0.3s"/>
+    </path>
+    
+    <path d="M5 140 Q55 125 110 140 Q160 155 195 135" stroke="url(#windGrad2)" stroke-width="4" fill="none" stroke-linecap="round">
+      <animate attributeName="opacity" values="0;0.8;0" dur="2.2s" repeatCount="indefinite" begin="0.6s"/>
+      <animateTransform attributeName="transform" type="translate" values="-22,0;22,0;-22,0" dur="2.2s" repeatCount="indefinite" begin="0.6s"/>
+    </path>
+    
+    <path d="M30 45 Q60 38 90 45" stroke="#7EC8E3" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.6">
+      <animate attributeName="opacity" values="0.3;0.7;0.3" dur="1.8s" repeatCount="indefinite" begin="0.8s"/>
+    </path>
+  </g>
+  
+  <g class="wind-swirls">
+    <path d="M150 70 Q170 65 175 80 Q170 95 155 95" stroke="#A8D5E5" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.5">
+      <animate attributeName="opacity" values="0.3;0.7;0.3" dur="2.3s" repeatCount="indefinite"/>
+    </path>
+    <path d="M160 150 Q180 145 185 160 Q180 175 165 175" stroke="#A8D5E5" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.5">
+      <animate attributeName="opacity" values="0.4;0.8;0.4" dur="1.9s" repeatCount="indefinite" begin="0.5s"/>
+    </path>
+  </g>
+</svg>
+
+<style>
+.weather-icon.windy {
+  animation: windPulse 3s ease-in-out infinite;
+}
+@keyframes windPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.9; }
+}
+</style>

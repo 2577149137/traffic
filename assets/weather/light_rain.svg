@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" class="weather-icon light-rain">
+  <defs>
+    <linearGradient id="rainCloudGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#a8b8cc"/>
+      <stop offset="100%" stop-color="#7a8da6"/>
+    </linearGradient>
+    <filter id="rainCloudShadow">
+      <feDropShadow dx="2" dy="4" stdDeviation="4" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+  
+  <g filter="url(#rainCloudShadow)" class="rain-cloud">
+    <ellipse cx="100" cy="75" rx="55" ry="28" fill="url(#rainCloudGrad)"/>
+    <ellipse cx="70" cy="80" rx="32" ry="24" fill="#8b9db4"/>
+    <ellipse cx="130" cy="82" rx="30" ry="22" fill="#8b9db4"/>
+    <ellipse cx="90" cy="60" rx="28" ry="22" fill="#9aabc2"/>
+    <ellipse cx="118" cy="58" rx="25" ry="18" fill="#9aabc2"/>
+  </g>
+  
+  <g class="rain-drops">
+    <path d="M70 115 Q72 125 68 135" stroke="#5AC8FA" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.8">
+      <animate attributeName="opacity" values="0.4;1;0.4" dur="1.5s" repeatCount="indefinite"/>
+      <animateTransform attributeName="transform" type="translate" values="0,0;0,10;0,0" dur="1.5s" repeatCount="indefinite"/>
+    </path>
+    <path d="M95 118 Q97 130 93 142" stroke="#5AC8FA" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.9">
+      <animate attributeName="opacity" values="0.5;1;0.5" dur="1.8s" repeatCount="indefinite"/>
+      <animateTransform attributeName="transform" type="translate" values="0,0;0,8;0,0" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <path d="M120 115 Q122 125 118 135" stroke="#5AC8FA" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.7">
+      <animate attributeName="opacity" values="0.3;0.9;0.3" dur="1.6s" repeatCount="indefinite"/>
+      <animateTransform attributeName="transform" type="translate" values="0,0;0,12;0,0" dur="1.6s" repeatCount="indefinite"/>
+    </path>
+    <path d="M145 120 Q147 130 143 140" stroke="#5AC8FA" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.6">
+      <animate attributeName="opacity" values="0.4;0.8;0.4" dur="2s" repeatCount="indefinite"/>
+      <animateTransform attributeName="transform" type="translate" values="0,0;0,6;0,0" dur="2s" repeatCount="indefinite"/>
+    </path>
+    <path d="M55 122 Q57 132 53 142" stroke="#5AC8FA" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.5">
+      <animate attributeName="opacity" values="0.3;0.7;0.3" dur="1.7s" repeatCount="indefinite"/>
+      <animateTransform attributeName="transform" type="translate" values="0,0;0,9;0,0" dur="1.7s" repeatCount="indefinite"/>
+    </path>
+  </g>
+  
+  <g class="rain-splashes" opacity="0.6">
+    <ellipse cx="72" cy="155" rx="4" ry="1.5" fill="#5AC8FA" opacity="0.6">
+      <animate attributeName="rx" values="2;5;2" dur="1.5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.6;0.2;0.6" dur="1.5s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="97" cy="160" rx="4" ry="1.5" fill="#5AC8FA" opacity="0.6">
+      <animate attributeName="rx" values="2;5;2" dur="1.8s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.6;0.2;0.6" dur="1.8s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="122" cy="155" rx="4" ry="1.5" fill="#5AC8FA" opacity="0.6">
+      <animate attributeName="rx" values="2;5;2" dur="1.6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.6;0.2;0.6" dur="1.6s" repeatCount="indefinite"/>
+    </ellipse>
+  </g>
+</svg>
+
+<style>
+.weather-icon.light-rain .rain-cloud {
+  animation: cloudFloat 5s ease-in-out infinite;
+}
+@keyframes cloudFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+</style>

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" class="weather-icon hail">
+  <defs>
+    <linearGradient id="hailCloudGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#6b7d94"/>
+      <stop offset="100%" stop-color="#4a5c73"/>
+    </linearGradient>
+    <radialGradient id="hailStoneGrad" cx="30%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="white"/>
+      <stop offset="100%" stop-color="#b8c8e0"/>
+    </radialGradient>
+  </defs>
+  
+  <g class="hail-cloud">
+    <ellipse cx="100" cy="60" rx="60" ry="28" fill="url(#hailCloudGrad)"/>
+    <ellipse cx="65" cy="70" rx="35" ry="24" fill="#5a6c85"/>
+    <ellipse cx="138" cy="72" rx="32" ry="22" fill="#5a6c85"/>
+    <ellipse cx="85" cy="45" rx="30" ry="22" fill="#6b7d94"/>
+    <ellipse cx="120" cy="43" rx="28" ry="18" fill="#6b7d94"/>
+  </g>
+  
+  <g class="hail-stones">
+    <ellipse cx="50" cy="105" rx="6" ry="6" fill="url(#hailStoneGrad)" stroke="#9fb4d0" stroke-width="1">
+      <animate attributeName="cy" values="100;180;100" dur="1.5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.9;0.3;0.9" dur="1.5s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="80" cy="115" rx="5" ry="5" fill="url(#hailStoneGrad)" stroke="#9fb4d0" stroke-width="1">
+      <animate attributeName="cy" values="105;185;105" dur="1.8s" repeatCount="indefinite" begin="0.2s"/>
+      <animate attributeName="opacity" values="0.8;0.2;0.8" dur="1.8s" repeatCount="indefinite" begin="0.2s"/>
+    </ellipse>
+    <ellipse cx="110" cy="100" rx="7" ry="7" fill="url(#hailStoneGrad)" stroke="#9fb4d0" stroke-width="1">
+      <animate attributeName="cy" values="95;175;95" dur="1.3s" repeatCount="indefinite" begin="0.4s"/>
+      <animate attributeName="opacity" values="0.9;0.3;0.9" dur="1.3s" repeatCount="indefinite" begin="0.4s"/>
+    </ellipse>
+    <ellipse cx="140" cy="110" rx="5" ry="5" fill="url(#hailStoneGrad)" stroke="#9fb4d0" stroke-width="1">
+      <animate attributeName="cy" values="100;180;100" dur="1.6s" repeatCount="indefinite" begin="0.1s"/>
+      <animate attributeName="opacity" values="0.8;0.2;0.8" dur="1.6s" repeatCount="indefinite" begin="0.1s"/>
+    </ellipse>
+    <ellipse cx="170" cy="108" rx="6" ry="6" fill="url(#hailStoneGrad)" stroke="#9fb4d0" stroke-width="1">
+      <animate attributeName="cy" values="98;178;98" dur="1.4s" repeatCount="indefinite" begin="0.3s"/>
+      <animate attributeName="opacity" values="0.9;0.3;0.9" dur="1.4s" repeatCount="indefinite" begin="0.3s"/>
+    </ellipse>
+    <ellipse cx="65" cy="130" rx="4" ry="4" fill="url(#hailStoneGrad)" stroke="#9fb4d0" stroke-width="1">
+      <animate attributeName="cy" values="120;190;120" dur="2s" repeatCount="indefinite" begin="0.5s"/>
+      <animate attributeName="opacity" values="0.7;0.2;0.7" dur="2s" repeatCount="indefinite" begin="0.5s"/>
+    </ellipse>
+    <ellipse cx="125" cy="125" rx="4" ry="4" fill="url(#hailStoneGrad)" stroke="#9fb4d0" stroke-width="1">
+      <animate attributeName="cy" values="115;185;115" dur="1.7s" repeatCount="indefinite" begin="0.6s"/>
+      <animate attributeName="opacity" values="0.7;0.2;0.7" dur="1.7s" repeatCount="indefinite" begin="0.6s"/>
+    </ellipse>
+  </g>
+</svg>
+
+<style>
+.weather-icon.hail .hail-cloud {
+  animation: cloudBob 4s ease-in-out infinite;
+}
+@keyframes cloudBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+</style>

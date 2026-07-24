@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" class="weather-icon fog">
+  <defs>
+    <linearGradient id="fogGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="white" stop-opacity="0.2"/>
+      <stop offset="50%" stop-color="white" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="white" stop-opacity="0.2"/>
+    </linearGradient>
+    <linearGradient id="fogGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#e0e5ec" stop-opacity="0.3"/>
+      <stop offset="50%" stop-color="#d0d6de" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#e0e5ec" stop-opacity="0.3"/>
+    </linearGradient>
+    <filter id="fogBlur">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+  </defs>
+  
+  <g class="fog-layers">
+    <ellipse cx="100" cy="50" rx="90" ry="15" fill="#c8cfd8" opacity="0.4" filter="url(#fogBlur)">
+      <animate attributeName="cx" values="80;120;80" dur="8s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.3;0.5;0.3" dur="6s" repeatCount="indefinite"/>
+    </ellipse>
+    
+    <ellipse cx="100" cy="80" rx="85" ry="18" fill="#b8bfc8" opacity="0.5" filter="url(#fogBlur)">
+      <animate attributeName="cx" values="110;90;110" dur="7s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.4;0.6;0.4" dur="5s" repeatCount="indefinite"/>
+    </ellipse>
+    
+    <ellipse cx="100" cy="115" rx="95" ry="20" fill="#a8b0ba" opacity="0.55" filter="url(#fogBlur)">
+      <animate attributeName="cx" values="85;115;85" dur="9s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.45;0.65;0.45" dur="7s" repeatCount="indefinite"/>
+    </ellipse>
+    
+    <ellipse cx="100" cy="150" rx="90" ry="22" fill="#98a0aa" opacity="0.6" filter="url(#fogBlur)">
+      <animate attributeName="cx" values="105;95;105" dur="6.5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.5;0.7;0.5" dur="5.5s" repeatCount="indefinite"/>
+    </ellipse>
+    
+    <ellipse cx="100" cy="180" rx="80" ry="18" fill="#88909a" opacity="0.5" filter="url(#fogBlur)">
+      <animate attributeName="cx" values="90;110;90" dur="7.5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.4;0.6;0.4" dur="6.5s" repeatCount="indefinite"/>
+    </ellipse>
+  </g>
+  
+  <g class="fog-streaks" opacity="0.3">
+    <line x1="-20" y1="100" x2="220" y2="100" stroke="white" stroke-width="1" stroke-dasharray="10 20">
+      <animate attributeName="stroke-dashoffset" values="0;-30;0" dur="3s" repeatCount="indefinite"/>
+    </line>
+    <line x1="-20" y1="130" x2="220" y2="130" stroke="white" stroke-width="1" stroke-dasharray="15 25">
+      <animate attributeName="stroke-dashoffset" values="0;-40;0" dur="4s" repeatCount="indefinite" begin="0.5s"/>
+    </line>
+  </g>
+</svg>
+
+<style>
+.weather-icon.fog .fog-layers {
+  animation: fogPulse 6s ease-in-out infinite;
+}
+@keyframes fogPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.85; }
+}
+</style>

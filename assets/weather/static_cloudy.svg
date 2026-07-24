@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="sun2Grad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFD93D"/>
+      <stop offset="100%" stop-color="#FF6B35"/>
+    </radialGradient>
+    <filter id="cloudShadow">
+      <feDropShadow dx="2" dy="4" stdDeviation="4" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+  <circle cx="70" cy="75" r="30" fill="url(#sun2Grad)"/>
+  <g filter="url(#cloudShadow)">
+    <ellipse cx="110" cy="110" rx="55" ry="30" fill="#ffffff"/>
+    <ellipse cx="85" cy="115" rx="35" ry="25" fill="#ffffff"/>
+    <ellipse cx="135" cy="115" rx="30" ry="22" fill="#ffffff"/>
+    <ellipse cx="100" cy="95" rx="30" ry="25" fill="#ffffff"/>
+    <ellipse cx="125" cy="90" rx="25" ry="20" fill="#ffffff"/>
+    <ellipse cx="80" cy="100" rx="22" ry="18" fill="#ffffff"/>
+  </g>
+  <circle cx="70" cy="75" r="30" fill="url(#sun2Grad)"/>
+</svg>

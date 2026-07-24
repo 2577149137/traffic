@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" class="weather-icon tornado">
+  <defs>
+    <linearGradient id="tornadoGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4a5568"/>
+      <stop offset="100%" stop-color="#2d3748"/>
+    </linearGradient>
+    <linearGradient id="funnelGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6b7d94"/>
+      <stop offset="50%" stop-color="#4a5c73"/>
+      <stop offset="100%" stop-color="#3d4a5c"/>
+    </linearGradient>
+  </defs>
+  
+  <g class="tornado-top-cloud">
+    <ellipse cx="100" cy="40" rx="80" ry="30" fill="url(#tornadoGrad)"/>
+    <ellipse cx="55" cy="55" rx="40" ry="25" fill="#3d4a5c"/>
+    <ellipse cx="150" cy="58" rx="38" ry="24" fill="#3d4a5c"/>
+    <ellipse cx="85" cy="28" rx="32" ry="22" fill="#4a5568"/>
+    <ellipse cx="125" cy="25" rx="30" ry="18" fill="#4a5568"/>
+  </g>
+  
+  <g class="tornado-funnel">
+    <path d="M70 65 Q100 75 130 65 L115 180 Q100 190 85 180 Z" fill="url(#funnelGrad)" opacity="0.8">
+      <animate attributeName="d" values="
+        M70 65 Q100 75 130 65 L115 180 Q100 190 85 180 Z;
+        M65 65 Q100 80 135 65 L120 180 Q100 195 80 180 Z;
+        M70 65 Q100 75 130 65 L115 180 Q100 190 85 180 Z" dur="0.5s" repeatCount="indefinite"/>
+    </path>
+    <path d="M75 75 Q100 82 125 75 L112 175 Q100 182 88 175 Z" fill="#5a6c85" opacity="0.5">
+      <animate attributeName="d" values="
+        M75 75 Q100 82 125 75 L112 175 Q100 182 88 175 Z;
+        M70 75 Q100 88 130 75 L115 175 Q100 185 85 175 Z;
+        M75 75 Q100 82 125 75 L112 175 Q100 182 88 175 Z" dur="0.6s" repeatCount="indefinite"/>
+    </path>
+  </g>
+  
+  <g class="debris" fill="#8B7355" opacity="0.6">
+    <circle cx="60" cy="170" r="2">
+      <animate attributeName="cx" values="50;70;50" dur="0.8s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="170;160;170" dur="0.8s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="145" cy="175" r="2">
+      <animate attributeName="cx" values="155;135;155" dur="0.7s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="175;165;175" dur="0.7s" repeatCount="indefinite"/>
+    </circle>
+    <rect x="55" y="180" width="4" height="4" fill="#A68256" opacity="0.7">
+      <animate attributeName="x" values="45;65;45" dur="0.9s" repeatCount="indefinite"/>
+      <animate attributeName="y" values="180;160;180" dur="0.9s" repeatCount="indefinite"/>
+      <animateTransform attributeName="transform" type="rotate" values="0 57 182;360 57 182" dur="1s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="150" y="185" width="3" height="3" fill="#A68256" opacity="0.7">
+      <animate attributeName="x" values="160;140;160" dur="0.85s" repeatCount="indefinite"/>
+      <animate attributeName="y" values="185;170;185" dur="0.85s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+</svg>
+
+<style>
+.weather-icon.tornado {
+  animation: tornadoShake 0.3s ease-in-out infinite;
+}
+@keyframes tornadoShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
+}
+</style>

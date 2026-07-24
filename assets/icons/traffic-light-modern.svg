@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 120">
+  <defs>
+    <radialGradient id="redGlow" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#ef4444" stop-opacity="1"/>
+      <stop offset="50%" stop-color="#ef4444" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="yellowGlow" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="1"/>
+      <stop offset="50%" stop-color="#f59e0b" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="greenGlow" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="1"/>
+      <stop offset="50%" stop-color="#10b981" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="boxGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#374151"/>
+      <stop offset="30%" stop-color="#1f2937"/>
+      <stop offset="70%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#374151"/>
+    </linearGradient>
+    <linearGradient id="metalFrame" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.8"/>
+      <stop offset="50%" stop-color="#0891b2" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.8"/>
+    </linearGradient>
+  </defs>
+  
+  <rect x="10" y="10" width="50" height="100" rx="8" ry="8" fill="url(#boxGrad)" stroke="url(#metalFrame)" stroke-width="2"/>
+  
+  <rect x="14" y="14" width="42" height="92" rx="6" ry="6" fill="#0f172a"/>
+  
+  <rect x="18" y="18" width="34" height="84" rx="4" ry="4" fill="#1f2937"/>
+  
+  <circle cx="35" cy="32" r="16" fill="#111827" stroke="#374151" stroke-width="2"/>
+  <circle cx="35" cy="32" r="16" fill="url(#redGlow)" opacity="0.4" class="tl-red"/>
+  
+  <circle cx="35" cy="60" r="16" fill="#111827" stroke="#374151" stroke-width="2"/>
+  <circle cx="35" cy="60" r="16" fill="url(#yellowGlow)" opacity="0.4" class="tl-yellow"/>
+  
+  <circle cx="35" cy="88" r="16" fill="#111827" stroke="#374151" stroke-width="2"/>
+  <circle cx="35" cy="88" r="16" fill="url(#greenGlow)" opacity="0.4" class="tl-green"/>
+  
+  <rect x="24" y="108" width="22" height="10" rx="2" fill="#374151"/>
+  
+  <rect x="28" y="104" width="14" height="6" rx="1" fill="#4b5563"/>
+  
+  <circle cx="35" cy="32" r="8" fill="#ef4444" opacity="0.3" class="tl-red-inner"/>
+  <circle cx="35" cy="60" r="8" fill="#f59e0b" opacity="0.3" class="tl-yellow-inner"/>
+  <circle cx="35" cy="88" r="8" fill="#10b981" opacity="0.3" class="tl-green-inner"/>
+</svg>

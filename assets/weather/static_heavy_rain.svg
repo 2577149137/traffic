@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="stormCloudGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4a5568"/>
+      <stop offset="100%" stop-color="#2d3748"/>
+    </linearGradient>
+    <filter id="stormGlow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <g>
+    <ellipse cx="100" cy="55" rx="65" ry="32" fill="url(#stormCloudGrad)"/>
+    <ellipse cx="65" cy="65" rx="38" ry="28" fill="#3d4a5c"/>
+    <ellipse cx="140" cy="68" rx="35" ry="26" fill="#3d4a5c"/>
+    <ellipse cx="85" cy="42" rx="32" ry="26" fill="#4a5568"/>
+    <ellipse cx="120" cy="40" rx="30" ry="22" fill="#4a5568"/>
+    <ellipse cx="50" cy="58" rx="25" ry="20" fill="#4a5568"/>
+  </g>
+  <g filter="url(#stormGlow)">
+    <path d="M100 78 L85 130 L105 130 L95 175 L125 110 L105 110 L115 78 Z" fill="#FFD93D" opacity="0.8"/>
+  </g>
+  <g>
+    <path d="M40 95 Q44 118 40 140" stroke="#5B9BD5" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.8"/>
+    <path d="M60 100 Q64 125 60 148" stroke="#5B9BD5" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.7"/>
+    <path d="M80 98 Q84 122 80 145" stroke="#5B9BD5" stroke-width="4.5" fill="none" stroke-linecap="round" opacity="0.8"/>
+    <path d="M130 100 Q134 125 130 150" stroke="#5B9BD5" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.7"/>
+    <path d="M150 98 Q154 120 150 143" stroke="#5B9BD5" stroke-width="4.5" fill="none" stroke-linecap="round" opacity="0.8"/>
+    <path d="M170 105 Q174 128 170 150" stroke="#5B9BD5" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+  </g>
+</svg>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="snowCloudGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#b8c8e0"/>
+      <stop offset="100%" stop-color="#8fa8c8"/>
+    </linearGradient>
+    <filter id="snowGlow"><feGaussianBlur stdDeviation="1" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <g>
+    <ellipse cx="100" cy="70" rx="55" ry="28" fill="url(#snowCloudGrad)"/>
+    <ellipse cx="68" cy="78" rx="32" ry="24" fill="#9fb4d0"/>
+    <ellipse cx="132" cy="80" rx="30" ry="22" fill="#9fb4d0"/>
+    <ellipse cx="88" cy="55" rx="28" ry="22" fill="#b8c8e0"/>
+    <ellipse cx="118" cy="53" rx="25" ry="18" fill="#b8c8e0"/>
+  </g>
+  <g filter="url(#snowGlow)">
+    <g transform="translate(60 120)">
+      <line x1="0" y1="-8" x2="0" y2="8" stroke="white" stroke-width="2" stroke-linecap="round"/>
+      <line x1="-8" y1="0" x2="8" y2="0" stroke="white" stroke-width="2" stroke-linecap="round"/>
+      <line x1="-6" y1="-6" x2="6" y2="6" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="6" y1="-6" x2="-6" y2="6" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(110 130)">
+      <line x1="0" y1="-10" x2="0" y2="10" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="-10" y1="0" x2="10" y2="0" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="-7" y1="-7" x2="7" y2="7" stroke="white" stroke-width="2" stroke-linecap="round"/>
+      <line x1="7" y1="-7" x2="-7" y2="7" stroke="white" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(150 145)">
+      <line x1="0" y1="-7" x2="0" y2="7" stroke="white" stroke-width="2" stroke-linecap="round"/>
+      <line x1="-7" y1="0" x2="7" y2="0" stroke="white" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(85 160)">
+      <line x1="0" y1="-6" x2="0" y2="6" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="-6" y1="0" x2="6" y2="0" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(135 115)">
+      <line x1="0" y1="-7" x2="0" y2="7" stroke="white" stroke-width="2" stroke-linecap="round"/>
+      <line x1="-7" y1="0" x2="7" y2="0" stroke="white" stroke-width="2" stroke-linecap="round"/>
+      <line x1="-5" y1="-5" x2="5" y2="5" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="5" y1="-5" x2="-5" y2="5" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(45 145)">
+      <line x1="0" y1="-6" x2="0" y2="6" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="-6" y1="0" x2="6" y2="0" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

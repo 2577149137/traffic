@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" class="weather-icon heavy-rain">
+  <defs>
+    <linearGradient id="stormCloudGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4a5568"/>
+      <stop offset="100%" stop-color="#2d3748"/>
+    </linearGradient>
+    <filter id="stormGlow">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <g class="storm-cloud">
+    <ellipse cx="100" cy="55" rx="65" ry="32" fill="url(#stormCloudGrad)"/>
+    <ellipse cx="65" cy="65" rx="38" ry="28" fill="#3d4a5c"/>
+    <ellipse cx="140" cy="68" rx="35" ry="26" fill="#3d4a5c"/>
+    <ellipse cx="85" cy="42" rx="32" ry="26" fill="#4a5568"/>
+    <ellipse cx="120" cy="40" rx="30" ry="22" fill="#4a5568"/>
+    <ellipse cx="50" cy="58" rx="25" ry="20" fill="#4a5568"/>
+  </g>
+  
+  <g class="lightning" filter="url(#stormGlow)">
+    <path d="M100 78 L85 130 L105 130 L95 175 L125 110 L105 110 L115 78 Z" fill="#FFD93D" opacity="0">
+      <animate attributeName="opacity" values="0;1;0.8;0" dur="3s" repeatCount="indefinite" begin="0.5s"/>
+    </path>
+    <path d="M100 78 L85 130 L105 130 L95 175 L125 110 L105 110 L115 78 Z" fill="#FFF5CC" opacity="0">
+      <animate attributeName="opacity" values="0;1;0" dur="3s" repeatCount="indefinite" begin="0.5s"/>
+    </path>
+  </g>
+  
+  <g class="heavy-rain-drops">
+    <path d="M40 95 Q44 118 40 140" stroke="#5B9BD5" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.8">
+      <animate attributeName="opacity" values="0.3;0.9;0.3" dur="0.5s" repeatCount="indefinite"/>
+    </path>
+    <path d="M60 100 Q64 125 60 148" stroke="#5B9BD5" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.7">
+      <animate attributeName="opacity" values="0.4;1;0.4" dur="0.6s" repeatCount="indefinite"/>
+    </path>
+    <path d="M80 98 Q84 122 80 145" stroke="#5B9BD5" stroke-width="4.5" fill="none" stroke-linecap="round" opacity="0.8">
+      <animate attributeName="opacity" values="0.3;0.8;0.3" dur="0.55s" repeatCount="indefinite"/>
+    </path>
+    <path d="M130 100 Q134 125 130 150" stroke="#5B9BD5" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.7">
+      <animate attributeName="opacity" values="0.4;0.9;0.4" dur="0.58s" repeatCount="indefinite"/>
+    </path>
+    <path d="M150 98 Q154 120 150 143" stroke="#5B9BD5" stroke-width="4.5" fill="none" stroke-linecap="round" opacity="0.8">
+      <animate attributeName="opacity" values="0.3;1;0.3" dur="0.52s" repeatCount="indefinite"/>
+    </path>
+    <path d="M170 105 Q174 128 170 150" stroke="#5B9BD5" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.6">
+      <animate attributeName="opacity" values="0.4;0.8;0.4" dur="0.65s" repeatCount="indefinite"/>
+    </path>
+    <path d="M50 110 Q54 132 50 154" stroke="#5B9BD5" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.6">
+      <animate attributeName="opacity" values="0.3;0.7;0.3" dur="0.7s" repeatCount="indefinite"/>
+    </path>
+  </g>
+</svg>
+
+<style>
+.weather-icon.heavy-rain .storm-cloud {
+  animation: stormShake 0.5s ease-in-out infinite;
+}
+@keyframes stormShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
+}
+</style>

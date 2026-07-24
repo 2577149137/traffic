@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs><filter id="hazeBlur"><feGaussianBlur stdDeviation="4"/></filter></defs>
+  <rect x="0" y="0" width="200" height="200" fill="#F5E6D3" opacity="0.15"/>
+  <g>
+    <circle cx="100" cy="65" r="35" fill="#FFA94D" opacity="0.3" filter="url(#hazeBlur)"/>
+    <circle cx="100" cy="65" r="25" fill="#FFB366" opacity="0.6"/>
+    <circle cx="100" cy="65" r="18" fill="#FFC080" opacity="0.8"/>
+  </g>
+  <g>
+    <ellipse cx="100" cy="110" rx="100" ry="18" fill="#C9A87C" opacity="0.35" filter="url(#hazeBlur)"/>
+    <ellipse cx="100" cy="145" rx="100" ry="22" fill="#B8956A" opacity="0.45" filter="url(#hazeBlur)"/>
+    <ellipse cx="100" cy="175" rx="95" ry="20" fill="#A68256" opacity="0.5" filter="url(#hazeBlur)"/>
+  </g>
+  <g fill="#8B6914" opacity="0.4">
+    <circle cx="50" cy="100" r="1.5"/>
+    <circle cx="130" cy="120" r="1.5"/>
+    <circle cx="90" cy="150" r="1.5"/>
+    <circle cx="160" cy="90" r="1.2"/>
+    <circle cx="35" cy="140" r="1.2"/>
+  </g>
+</svg>
